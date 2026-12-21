@@ -86,6 +86,7 @@ const SFX = {
   bump: (t) => { noise(t, 0.3, { freq: 420, to: 90, gain: 0.8, q: 0.6 }); tone(170, t, 0.28, { to: 48, gain: 0.5 }); },
   smash: (t) => { noise(t, 0.25, { freq: 1500, to: 200, gain: 0.55 }); tone(midi(84), t, 0.25, { gain: 0.14, type: 'triangle' }); },
   shield: (t) => tone(500, t, 0.4, { to: 1300, gain: 0.22 }),
+  skid: (t) => noise(t, 0.24, { freq: 1500, to: 1150, gain: 0.13, q: 5 }),
   jump: (t) => tone(260, t, 0.45, { to: 900, gain: 0.2, type: 'triangle' }),
   land: (t) => noise(t, 0.16, { freq: 260, gain: 0.45 }),
   win: (t) => [72, 76, 79, 84, 88].forEach((n, i) => tone(midi(n), t + i * 0.1, 0.5, { gain: 0.18, type: 'triangle' })),

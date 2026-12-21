@@ -3,18 +3,6 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import KENNEY from './kenney.json';
 
-/** The road "bends" by moving far-away points in the shader, so the rules stay on a straight line. */
-export const bend = { value: new THREE.Vector2(0, 0) };
-export function bendy(mat) {
-  mat.onBeforeCompile = (s) => {
-    s.uniforms.uBend = bend;
-    s.vertexShader = 'uniform vec2 uBend;\n' + s.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
-      { float far = max(0.0, -mvPosition.z - 6.0); mvPosition.xy += uBend * far * far; gl_Position = projectionMatrix * mvPosition; }`);
-  };
-  mat.customProgramCacheKey = () => 'bendy';
-  return mat;
-}
-
 export const bytes = (b64) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
 export function kenney(name) {
   const m = KENNEY[name], g = new THREE.BufferGeometry();
@@ -50,15 +38,6 @@ function painted(geo, color, x = 0, y = 0, z = 0) {
   return g.translate(x, y, z);
 }
 const box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
-
-export function rampTruck() {
-  const wedge = new THREE.Shape([[1.7, 0.12], [-1.5, 1.25], [-1.5, 1.05], [1.5, 0.05]].map((p) => new THREE.Vector2(...p)));
-  const slab = () => new THREE.ExtrudeGeometry(wedge, { depth: 0.7, bevelEnabled: false }).rotateY(-Math.PI / 2);
-  const bits = [painted(slab(), '#ffd45e', 1, 0, 0), painted(slab(), '#ffd45e', -0.3, 0, 0), painted(slab().scale(0.8, 0.9, 0.98), '#ff5c8f', 0.28, 0, 0)];
-  for (const z of [-1.1, 0.4]) for (const x of [-0.8, 0.8]) bits.push(painted(new THREE.CylinderGeometry(0.3, 0.3, 0.25, 12).rotateZ(Math.PI / 2), '#2b2350', x, 0.3, z));
-  bits.push(painted(box(1.6, 1.1, 0.9), '#6fe0bd', 0, 0.95, -2), painted(box(1.4, 0.45, 0.95), '#2b2350', 0, 1.2, -2.02));
-  return mergeGeometries(bits);
-}
 
 export function heartShape(s = 1) {
   const h = new THREE.Shape();

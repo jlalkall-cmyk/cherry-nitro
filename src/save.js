@@ -1,9 +1,9 @@
 // Progress, kept on the phone.
-import { CARS, STYLE, UPGRADES } from './data.js';
+import { CARS, STYLE, TYRES, UPGRADES } from './data.js';
 
 const KEY = 'cherry-nitro-1';
 const fresh = () => ({
-  name: '', level: 0, stars: {}, coins: 0, car: 'cherry', cars: ['cherry'], pet: 'mochi', muted: false, tips: {},
+  name: '', level: 0, stars: {}, coins: 0, car: 'cherry', cars: ['cherry'], pet: 'mochi', tyres: 'grip', muted: false, tips: {}, losses: {},
   upgrades: Object.fromEntries(Object.keys(UPGRADES).map((k) => [k, 0])), parts: {},
   style: { paint: '', vinyl: '', rims: '', glow: '#ff2f8e', topper: 'lashes', spoiler: '' },
 });
@@ -13,6 +13,10 @@ function load() {
     const s = JSON.parse(localStorage.getItem(KEY)), f = fresh();
     if (!s || typeof s !== 'object') return f;
     const out = { ...f, ...s, upgrades: { ...f.upgrades, ...s.upgrades }, style: { ...f.style, ...s.style } };
+    // The fuel tank became the gearbox when the game turned into proper racing.
+    if (s.upgrades?.tank) { out.upgrades.gearbox = Math.max(out.upgrades.gearbox, s.upgrades.tank); delete out.upgrades.tank; }
+    if (out.parts.tank) { out.parts.gears = Math.max(out.parts.gears || 0, out.parts.tank); delete out.parts.tank; }
+    if (!TYRES[out.tyres]) out.tyres = f.tyres;
     if (!CARS[out.car]) out.car = 'cherry';
     for (const k in STYLE) if (!STYLE[k].some((o) => o[0] === out.style[k])) out.style[k] = f.style[k];
     return out;

@@ -55,21 +55,19 @@ export class Particles {
     }
   }
 
-  update(dt, speed, t) {
-    const { pos, vel, col, info, life, span, air } = this;
+  /** Weather stays in a box around x, y, z, so there is always some in view. */
+  update(dt, t, x, y, z) {
+    const { pos, vel, col, info, life, span, air } = this, near = (v, c, half) => (v > c + half || v < c - half ? c - half + (((v - c + half) % (half * 2)) + half * 2) % (half * 2) : v);
     for (let i = 0; i < AIR; i++) {
       const k = i * 3;
-      pos[k] += Math.sin(t * 1.3 + span[i] * 5) * air.sway * dt;
-      pos[k + 1] -= air.fall * dt; pos[k + 2] += speed * dt;
-      if (pos[k + 1] < 0) pos[k + 1] += 12; else if (pos[k + 1] > 12) pos[k + 1] -= 12;
-      if (pos[k + 2] > 6) pos[k + 2] -= 40;
+      pos[k] = near(pos[k] + Math.sin(t * 1.3 + span[i] * 5) * air.sway * dt, x, 17); pos[k + 1] = near(pos[k + 1] - air.fall * dt, y + 6, 6); pos[k + 2] = near(pos[k + 2], z, 17);
     }
     for (let i = AIR; i < MAX; i++) {
       if (life[i] <= 0) { col[i * 4 + 3] = 0; continue; }
       life[i] -= dt;
       const k = i * 3;
       vel[k + 1] -= 2.5 * dt;
-      pos[k] += vel[k] * dt; pos[k + 1] = Math.max(0.05, pos[k + 1] + vel[k + 1] * dt); pos[k + 2] += vel[k + 2] * dt;
+      pos[k] += vel[k] * dt; pos[k + 1] = pos[k + 1] + vel[k + 1] * dt; pos[k + 2] += vel[k + 2] * dt;
       col[i * 4 + 3] = this.size[i] * Math.max(0, life[i] / span[i]);
       if (info[i * 2 + 1] === 0) info[i * 2] += dt * 1.2;
     }

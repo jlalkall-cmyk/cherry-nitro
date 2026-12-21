@@ -23,7 +23,7 @@ export const icon = {
   check: svg(p('M4 12.500l5.500 5.500L20 6.500', line)),
   brush: svg(p('M20.500 3.500c1.300 1.300-4 8.500-7.500 11l-3.500-3.500c2.500-3.500 9.700-8.800 11-7.500zM8 12.500l3.500 3.500c0 4-4 5.500-9 5 2-1.500 1.500-3 2-5 .5-2 2-3.300 3.500-3.500z')),
 };
-icon.drive = icon.box; icon.race = icon.flag; icon.chase = icon.siren; icon.garage = icon.wrench;
+icon.race = icon.boss = icon.flag; icon.sprint = icon.bolt; icon.chase = icon.siren; icon.garage = icon.wrench;
 
 const FACE = {
   cat: { fur: '#ffd9a8', ear: 'point', inner: '#ff9dba', muzzle: '#fff6ec', extra: '<path d="M42 22l3 12M50 19v14M58 22l-3 12" stroke="#f0a860" stroke-width="5" stroke-linecap="round"/>' },

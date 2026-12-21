@@ -1,161 +1,146 @@
-// One trip on the road: touch controls, the dashboard, and feeding the world to the screen.
-import { Run, carStats } from './sim.js';
+// One race on screen: touch controls, the dashboard, and feeding the world to the screen.
+import { Race, carStats } from './race.js';
 import { save, keep, carLook } from './save.js';
-import { DISTRICTS, ROAD } from './data.js';
+import { RACERS } from './data.js';
 import { icon, face } from './art.js';
 import { sfx, engineSound, setSong } from './audio.js';
 
-const SHOUT = { near: ['Close one!', 'So smooth!', 'Threaded it!'], jump: ['Wheee!'], smash: ['Boop! +2'], shield: ['Boba saved you!'], bump: ['Ouch!'], fuel: ['Fuel!'] };
-const BURST = {
-  coin: { color: '#ffd45e', kind: 2, size: 0.7, count: 4, up: 3, back: 5 }, smash: { color: '#ff9fd6', kind: 2, size: 1.1, count: 14, spread: 5, up: 5 }, bump: { color: '#ffb0c8', kind: 2, size: 1, count: 12, spread: 4, up: 4 },
-  shield: { color: '#bff6ff', kind: 2, size: 1, count: 14, spread: 4, up: 4 }, land: { color: '#ffe3f0', size: 1, count: 8, spread: 2.5, up: 1, alpha: 0.5 }, fuel: { color: '#ff8fb4', kind: 2, size: 1, count: 8, up: 4 }, near: { color: '#8ff0ff', kind: 2, size: 0.8, count: 5, back: 10 },
+const pick = (a) => a[Math.floor(Math.random() * a.length)];
+const SAY = {
+  near: () => 'Close one!', drift: (e) => (e.long ? pick(['Gorgeous drift!', 'Sideways queen!']) : pick(['Nice drift!', 'So smooth!'])), pass: (e) => `Passed ${RACERS[e.id].name}!`, lap: (e) => (e.last ? 'Final lap!' : 'Next lap'),
+  can: () => 'Free nitro!', shield: () => 'Boba saved you!', bump: () => 'Ouch!', tow: () => 'Slipstream!',
 };
+const BURST = {
+  coin: { color: '#ffd45e', kind: 2, size: 0.7, count: 4, up: 3 }, bump: { color: '#ffb0c8', kind: 2, size: 1, count: 12, spread: 4, up: 4 }, wall: { color: '#ffd9a0', kind: 2, size: 0.8, count: 12, spread: 4, up: 3 }, rub: { color: '#ffd9a0', kind: 2, size: 0.6, count: 6, spread: 3, up: 2 },
+  shield: { color: '#bff6ff', kind: 2, size: 1, count: 14, spread: 4, up: 4 }, can: { color: '#ff8fb4', kind: 2, size: 1, count: 10, up: 4 }, near: { color: '#8ff0ff', kind: 2, size: 0.8, count: 5 },
+};
+const SOUND = { coin: 'coin', can: 'fuel', near: 'near', boost: 'boost', charge: 'charge', bump: 'bump', wall: 'bump', rub: 'land', shield: 'shield', pass: 'star', drift: 'charge', lap: 'count' };
 const TIPS = [
-  ['steer', () => true, 'Drag anywhere to steer'],
-  ['fuel', (r) => r.fuel < r.stats.tank * 0.6, 'Grab pink fuel cans to keep going'],
-  ['near', (r) => r.time > 13, 'Squeeze past cars to fill your nitro'],
-  ['nitro', (r) => r.nitro >= 60 && r.time > 7, 'Tap the bolt for nitro. Boosting knocks cars away!'],
+  ['turn', () => true, 'Hold and slide your thumb to steer. She drives herself forward.'],
+  ['slide', (r) => r.time > 7 && Math.abs(r.track.curve(r.me.s + 25)) > 0.012, 'Hold DRIFT while you turn to fly round corners'],
+  ['tow', (r) => r.tow > 0 && r.time > 12, 'Tuck in behind a car for a slipstream'],
+  ['boost', (r) => r.me.nitro >= 60 && r.time > 12, 'Tap the bolt for nitro. Straights are best!'],
 ];
+const nth = (n) => n + (['th', 'st', 'nd', 'rd'][n] || 'th');
 
 export class Drive {
-  constructor(hud, world, level, { route, seed, onEnd, onQuit }) {
-    Object.assign(this, { hud, world, level, onEnd, onQuit, paused: false, left: 0, count: 3.2, over: 0, tipOn: 0 });
-    this.run = new Run(level, { route, pet: save.pet, seed, stats: carStats(save) });
-    const rival = DISTRICTS[level.district].rival;
-    world.setTheme(level.theme, level.rain);
-    world.setCar('car', carLook());
-    world.setCar('other', level.kind === 'race' ? { car: rival.car, name: rival.name.toUpperCase(), ...rival.look } : level.kind === 'chase' ? { car: 'cherry', body: 'broadside', paint: '#2343b8', vinyl: 'swoosh', name: 'WAFFLES', glow: '#4a7bff', topper: 'siren', spoiler: '' } : null);
-    setSong(level.theme);
-    const badge = level.kind === 'race' ? face(rival.kind) : '';
+  constructor(hud, world, level, { tyres, track, seed, ease, onEnd, onQuit }) {
+    Object.assign(this, { hud, world, level, onEnd, onQuit, paused: false, left: 0, count: 3.2, over: 0, tipOn: 0, squeal: 0 });
+    const race = this.race = new Race(level, { tyres, pet: save.pet, seed, ease, stats: carStats(save), track });
+    const looks = {};
+    for (const c of race.others) { const r = RACERS[c.id]; looks[c.id] = { car: r.car, name: r.name.toUpperCase(), topper: '', spoiler: '', ...r.look }; }
+    world.setCar(carLook()); world.setRacers(looks); world.startRace(race); setSong(level.theme);
+    const chase = level.kind === 'chase', map = race.track.map(100); this.map = map;
+    const dots = race.others.map((c) => `<circle data-id="${c.id}" r="4.2" fill="${RACERS[c.id].look.glow}"/>`).join('');
     hud.innerHTML = `<div class="hud ${level.kind}">
       <div class="top"><button class="round" data-h="pause" aria-label="Pause">${icon.pause}</button>
-        <div class="track"><i></i>${badge ? `<span class="them">${badge}</span>` : ''}<span class="me">${icon.heart}</span><span class="end">${icon.flag}</span></div>
-        <span class="pill coins">${icon.coin}<b>0</b></span></div>
-      <div class="row"><div class="hearts"></div><div class="gauge">${icon.fuel}<div><i></i></div></div></div>
-      ${level.kind === 'chase' ? `<div class="gap">${face('waffles')}<div><i></i></div><b></b></div>` : ''}${level.kind === 'race' ? '<div class="place"></div>' : ''}
+        ${chase ? '' : `<div class="place"><b>1st</b><small>of ${race.others.length + 1}</small></div>`}<div class="laps"></div><span class="grow"></span><span class="pill coins">${icon.coin}<b>0</b></span></div>
+      <svg class="mini" viewBox="0 0 100 100" aria-hidden="true"><path class="under" d="${map.path}"/><path d="${map.path}"/>${dots}<circle class="you" r="5.4"/></svg>
+      ${chase ? `<div class="gap">${face('waffles')}<div><i></i></div><b></b></div>` : ''}
       <div class="rush"></div><div class="flash"></div><div class="shouts" aria-live="polite"></div><div class="tipline"></div><div class="count"></div>
+      <div class="wheel"><i></i></div>
       <div class="dial"><svg viewBox="0 0 120 120" aria-hidden="true"><defs><linearGradient id="rev"><stop stop-color="#38e0ff"/><stop offset=".55" stop-color="#ff4fa3"/><stop offset="1" stop-color="#ff2f5e"/></linearGradient></defs><circle class="face-plate" cx="60" cy="60" r="57"/><path class="rail" pathLength="100" d="M27 95A48 48 0 1 1 93 95"/><path class="rev" pathLength="100" d="M27 95A48 48 0 1 1 93 95"/></svg><b class="kmh">0</b><small>km/h</small><i class="gear">1</i></div>
-      <button class="nitro" data-h="nitro" aria-label="Nitro">${icon.bolt}<span><i></i><i></i><i></i></span></button></div>`;
+      <button class="drift" aria-label="Drift">Drift</button>
+      <button class="nitro" aria-label="Nitro">${icon.bolt}<span><i></i><i></i><i></i></span></button></div>`;
     const $ = (s) => hud.querySelector(s);
-    this.el = { me: $('.me'), them: $('.them'), track: $('.track i'), coins: $('.coins b'), hearts: $('.hearts'), fuel: $('.gauge i'), gauge: $('.gauge'), gap: $('.gap i'), gapBox: $('.gap'), gapText: $('.gap b'), place: $('.place'), rush: $('.rush'), flash: $('.flash'), shouts: $('.shouts'), tip: $('.tipline'), count: $('.count'), speed: $('.kmh'), rev: $('.rev'), gear: $('.gear'), nitro: $('.nitro'), cells: [...hud.querySelectorAll('.nitro i')] };
+    this.el = { coins: $('.coins b'), place: $('.place b'), laps: $('.laps'), gap: $('.gap i'), gapBox: $('.gap'), gapText: $('.gap b'), rush: $('.rush'), flash: $('.flash'), shouts: $('.shouts'), tip: $('.tipline'), count: $('.count'), speed: $('.kmh'), rev: $('.rev'), gear: $('.gear'), nitro: $('.nitro'), drift: $('.drift'), wheel: $('.wheel'), knob: $('.wheel i'), you: $('.you'), dots: race.others.map((c) => [c, $(`circle[data-id=${c.id}]`)]), cells: [...hud.querySelectorAll('.nitro i')] };
     this.shown = {};
     this.bind();
   }
 
   bind() {
-    const ac = this.stop = new AbortController(), o = { signal: ac.signal };
-    const keys = this.keys = new Set();
-    const pad = this.world.renderer.domElement;
-    let id = null, last = 0, startY = 0, startT = 0, startX = 0;
-    pad.addEventListener('pointerdown', (e) => { if (id !== null) return; id = e.pointerId; last = startX = e.clientX; startY = e.clientY; startT = e.timeStamp; }, o);
+    const ac = this.stop = new AbortController(), o = { signal: ac.signal }, keys = this.keys = new Set(), pad = this.world.renderer.domElement, el = this.el;
+    // The steering wheel appears under the thumb, and follows it if it slides too far.
+    let id = null, home = 0; const REACH = 62;
+    this.thumb = 0;
+    pad.addEventListener('pointerdown', (e) => { if (id !== null) return; id = e.pointerId; home = e.clientX; this.thumb = 0; el.wheel.style.cssText = `left:${e.clientX}px;top:${e.clientY}px`; el.wheel.classList.add('on'); el.knob.style.transform = ''; }, o);
     addEventListener('pointermove', (e) => {
-      if (e.pointerId !== id || this.paused) return;
-      const reach = Math.min(innerWidth, 560) * 0.72;
-      this.run.target = Math.max(-ROAD.half + 0.9, Math.min(ROAD.half - 0.9, this.run.target + (e.clientX - last) / reach * (ROAD.half * 2)));
-      last = e.clientX;
-      if (startY - e.clientY > 70 && e.timeStamp - startT < 260 && Math.abs(e.clientX - startX) < 45) { startT = -1e9; this.nitro(); } // quick flick up
+      if (e.pointerId !== id) return;
+      let d = e.clientX - home; if (Math.abs(d) > REACH) { home = e.clientX - Math.sign(d) * REACH; d = Math.sign(d) * REACH; el.wheel.style.left = home + 'px'; }
+      const t = d / REACH; this.thumb = Math.sign(t) * Math.max(0, Math.abs(t) - 0.06) / 0.94; el.knob.style.transform = `translateX(${d}px)`;
     }, o);
-    for (const n of ['pointerup', 'pointercancel']) addEventListener(n, (e) => { if (e.pointerId === id) id = null; }, o);
-    addEventListener('keydown', (e) => {
-      if (e.code === 'Space' || e.code === 'ArrowUp') { e.preventDefault(); if (!e.repeat) this.nitro(); }
-      if (e.code === 'Escape') this.pause(!this.paused);
-      keys.add(e.code);
-    }, o);
-    addEventListener('keyup', (e) => keys.delete(e.code), o);
+    for (const n of ['pointerup', 'pointercancel']) addEventListener(n, (e) => { if (e.pointerId === id) { id = null; this.thumb = 0; el.wheel.classList.remove('on'); } }, o);
+    el.drift.addEventListener('pointerdown', (e) => { e.preventDefault(); el.drift.setPointerCapture?.(e.pointerId); this.slide = true; el.drift.classList.add('on'); }, o);
+    for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) el.drift.addEventListener(n, () => { this.slide = false; el.drift.classList.remove('on'); }, o);
+    el.nitro.addEventListener('pointerdown', (e) => { e.preventDefault(); this.nitro(); }, o);
+    addEventListener('keydown', (e) => { if (['Space', 'ArrowUp', 'ArrowDown'].includes(e.code)) e.preventDefault(); if ((e.code === 'ArrowUp' || e.code === 'KeyW') && !e.repeat) this.nitro(); if (e.code === 'Escape') this.pause(!this.paused); keys.add(e.code); }, o);
+    addEventListener('keyup', (e) => keys.delete(e.code), o); addEventListener('blur', () => keys.clear(), o);
     document.addEventListener('visibilitychange', () => { if (document.hidden) this.pause(true); }, o);
-    this.hud.querySelector('.nitro').addEventListener('pointerdown', (e) => { e.preventDefault(); this.nitro(); }, o);
     this.hud.addEventListener('click', (e) => {
       const h = e.target.closest('[data-h]')?.dataset.h;
-      if (h === 'pause') this.pause(true);
-      if (h === 'resume') this.pause(false);
-      if (h === 'quit') { this.dispose(); this.onQuit(); }
+      if (h === 'pause') this.pause(true); if (h === 'resume') this.pause(false); if (h === 'quit') { this.dispose(); this.onQuit(); }
     }, o);
   }
 
-  nitro() { if (!this.paused && this.count <= 0) this.run.fireNitro(); }
+  nitro() { if (!this.paused && this.count <= 0) this.race.fireNitro(); }
 
   pause(on) {
-    if (this.run.done || on === this.paused) return;
-    this.paused = on; engineSound(0);
-    this.hud.querySelector('.sheet-wrap')?.remove();
+    if (this.race.done || on === this.paused) return;
+    this.paused = on; engineSound(0); this.hud.querySelector('.sheet-wrap')?.remove();
     if (!on) { this.count = Math.max(this.count, 1.2); return; }
     const d = document.createElement('div'); d.className = 'sheet-wrap';
-    d.innerHTML = '<div class="sheet"><h2>Paused</h2><button class="big" data-h="resume">Keep driving</button><button class="big soft" data-h="quit">Back to the map</button></div>';
-    this.hud.append(d);
+    d.innerHTML = '<div class="sheet"><h2>Paused</h2><button class="big" data-h="resume">Keep driving</button><button class="big soft" data-h="quit">Back to the map</button></div>'; this.hud.append(d);
   }
 
   frame(dt) {
-    const run = this.run;
-    if (this.paused) { this.world.drive(run, 0); return; }
+    const race = this.race, me = race.me;
+    if (this.paused) { this.world.drive(race, 0); return; }
+    const k = this.keys, held = (a, b) => (k.has(a) || k.has(b) ? 1 : 0), key = held('ArrowRight', 'KeyD') - held('ArrowLeft', 'KeyA');
+    race.input.steer = key || this.thumb; race.input.drift = !!(this.slide || k.has('Space') || held('ShiftLeft', 'ArrowDown'));
     if (this.count > 0) {
       const before = Math.ceil(this.count); this.count -= dt; const now = Math.ceil(this.count);
       if (now !== before && now >= 0) { this.el.count.textContent = now > 0 ? now : 'Go!'; this.el.count.className = 'count'; void this.el.count.offsetWidth; this.el.count.className = 'count on'; sfx(now > 0 ? 'count' : 'go'); }
-    } else if (!run.done) {
-      const k = (this.keys.has('ArrowRight') || this.keys.has('KeyD') ? 1 : 0) - (this.keys.has('ArrowLeft') || this.keys.has('KeyA') ? 1 : 0);
-      if (k) run.target += k * 11 * dt;
-      this.left += dt;
-      while (this.left >= 1 / 60) { run.step(1 / 60); this.left -= 1 / 60; }
+    } else if (!race.done) {
+      this.left += dt; while (this.left >= 1 / 60) { race.step(1 / 60); this.left -= 1 / 60; }
     } else {
-      // Roll on past the line, or coast to a stop.
-      const win = run.done === 'win';
-      run.v = Math.max(0, run.v - (win ? 10 : 24) * dt); run.z += run.v * dt; run.boost = 0;
-      this.over += dt;
-      if (this.over > (win ? 1.5 : 1.2)) { this.dispose(); this.onEnd(run); return; }
+      // Roll on past the line along the middle of the road.
+      me.boost = 0; me.drift = 0; me.v = Math.max(0, me.v - (race.done === 'win' ? 11 : 20) * dt); me.s += me.v * dt; me.off *= 1 - dt; me.slip *= 1 - 4 * dt; me.steer *= 1 - 5 * dt;
+      race.track.at(me.s, me.off, me); me.travel = me.h; me.yaw = me.travel - me.slip;
+      for (const c of race.others) { c.v = Math.max(0, c.v - 12 * dt); c.s += c.v * dt; race.settle(c); }
+      this.over += dt; if (this.over > 1.7) { this.dispose(); this.onEnd(race); return; }
     }
-    for (const e of run.events.splice(0)) this.react(e);
-    engineSound(run.v, run.boost > 0);
-    this.world.drive(run, dt);
-    this.dash();
+    for (const e of race.events.splice(0)) this.react(e);
+    engineSound(Math.max(me.v, 3), me.boost > 0);
+    if (me.drift > 0) { this.squeal -= dt; if (this.squeal <= 0) { sfx('skid'); this.squeal = 0.17; } }
+    this.world.drive(race, dt); this.dash();
   }
 
   react(e) {
-    const run = this.run, w = this.world;
-    if (e.type === 'done') { sfx(e.result === 'win' ? 'win' : 'lose'); this.shout({ win: 'Finished!', fuel: 'Out of fuel', crash: 'Too many bumps', caught: 'Waffles got you!', beaten: 'So close!' }[e.result], 'huge'); return; }
-    sfx(e.type);
-    if (BURST[e.type]) w.particles.emit(run.x + (e.side || 0), 0.9 + run.y, 0, BURST[e.type]);
-    if (SHOUT[e.type]) { const s = SHOUT[e.type]; this.shout(s[Math.floor(Math.random() * s.length)], e.type); }
-    if (e.type === 'bump') { w.shake = 1; this.flash('#ff2d5f'); navigator.vibrate?.(60); }
-    if (e.type === 'smash') w.shake = 0.5;
-    if (e.type === 'boost') { w.shake = 0.45; this.flash('#8ff0ff'); save.tips.nitro = 1; }
+    const race = this.race, me = race.me, w = this.world;
+    if (e.type === 'done') { const win = e.result === 'win'; sfx(win ? 'win' : 'lose'); this.shout(e.result === 'caught' ? 'Waffles got you!' : this.level.kind === 'chase' ? 'Got away!' : win && race.place === 1 ? 'You won!' : nth(race.place) + ' place', 'huge'); return; }
+    if (SOUND[e.type]) sfx(SOUND[e.type]);
+    if (BURST[e.type]) w.particles.emit(me.x + (e.side ? Math.cos(me.h) * e.side : 0), race.track.height(me.x, me.z) + 0.9, me.z - (e.side ? Math.sin(me.h) * e.side : 0), BURST[e.type]);
+    if (SAY[e.type]) this.shout(SAY[e.type](e), e.type);
+    if (e.type === 'bump' || (e.type === 'wall' && e.hard > 0.3)) { w.shake = 0.9; this.flash('#ff2d5f'); navigator.vibrate?.(50); } else if (e.type === 'wall' || e.type === 'rub') w.shake = 0.45;
+    if (e.type === 'boost') { w.shake = 0.45; this.flash('#8ff0ff'); }
     if (e.type === 'charge') { this.el.nitro.classList.remove('ping'); void this.el.nitro.offsetWidth; this.el.nitro.classList.add('ping'); }
   }
 
   flash(c) { const f = this.el.flash; f.style.setProperty('--c', c); f.classList.remove('on'); void f.offsetWidth; f.classList.add('on'); }
-  shout(text, kind = '') {
-    const s = document.createElement('span'); s.textContent = text; s.className = kind;
-    this.el.shouts.replaceChildren(s); setTimeout(() => s.remove(), 1000);
-  }
+  shout(text, kind = '') { const s = document.createElement('span'); s.textContent = text; s.className = kind; this.el.shouts.replaceChildren(s); setTimeout(() => s.remove(), 1000); }
 
   set(key, value, fn) { if (this.shown[key] !== value) { this.shown[key] = value; fn(value); } }
   dash() {
-    const { run, el } = this, pct = (v) => Math.round(Math.max(0, Math.min(1, v)) * 1000) / 10;
-    this.set('p', pct(run.z / run.length), (v) => { el.me.style.left = v + '%'; el.track.style.width = v + '%'; });
-    if (run.rival) {
-      this.set('r', pct(run.rival.z / run.length), (v) => (el.them.style.left = v + '%'));
-      const d = Math.round((run.z - run.rival.z) / 5) * 5;
-      this.set('d', d, () => { el.place.textContent = d === 0 ? 'Neck and neck' : d > 0 ? `1st, ${d} m ahead` : `2nd, ${-d} m behind`; el.place.classList.toggle('ahead', d >= 0); });
-    }
-    if (run.gap !== null) this.set('g', Math.round(run.gap), (v) => { el.gap.style.width = pct(v / 75) + '%'; el.gapText.textContent = v + ' m'; el.gapBox.classList.toggle('near', v < 20); });
-    this.set('c', run.coins, (v) => (el.coins.textContent = v));
-    this.set('h', run.hearts * 10 + run.shield, () => { el.hearts.innerHTML = Array.from({ length: run.stats.hearts }, (_, i) => `<span class="${i < run.hearts ? '' : 'gone'}">${icon.heart}</span>`).join('') + (run.shield ? `<span class="shield">${icon.heart}</span>` : ''); });
-    this.set('f', pct(run.fuel / run.stats.tank), (v) => { el.fuel.style.width = v + '%'; el.gauge.classList.toggle('low', run.fuel < 9); });
-    this.set('n', Math.round(run.nitro), (v) => { el.cells.forEach((c, i) => c.style.setProperty('--f', Math.max(0, Math.min(1, (v - i * 33.3) / 33)))); el.nitro.classList.toggle('ready', v >= 33); });
-    this.set('b', run.boost > 0, (v) => el.rush.classList.toggle('on', v));
-    const gear = Math.min(6, Math.floor(run.v / 9.5) + 1), rev = run.v / 9.5 >= 6 ? 1 : (run.v / 9.5) % 1;
-    this.set('e', Math.round(24 + 74 * rev), (v) => (el.rev.style.strokeDashoffset = 100 - v)); this.set('j', gear, (v) => (el.gear.textContent = v));
-    this.set('s', Math.round(run.v * 4.4), (v) => (el.speed.textContent = v));
-    if (this.count <= 0 && !run.done) this.tips();
+    const { race, el } = this, me = race.me;
+    if (el.place) this.set('p', race.place, (v) => { el.place.textContent = nth(v); el.place.parentNode.classList.toggle('first', v === 1); });
+    this.set('l', Math.min(race.laps, Math.max(1, Math.floor(me.s / race.track.length) + 1)), (v) => (el.laps.textContent = race.laps > 1 ? `Lap ${v}/${race.laps}` : ''));
+    if (race.laps === 1) this.set('m', Math.max(0, Math.ceil((race.goal - me.s) / 50) * 50), (v) => (el.laps.textContent = v + ' m to go'));
+    if (el.gap) { this.set('g', Math.round(race.bust * 50), (v) => (el.gap.style.width = v * 2 + '%')); this.set('gt', Math.max(0, Math.round(race.gap ?? 36)), (v) => { el.gapText.textContent = v + ' m'; el.gapBox.classList.toggle('near', v < 9); }); }
+    const spot = (c, dot) => { const [x, y] = this.map.spot(c.x, c.z); dot.setAttribute('cx', x.toFixed(1)); dot.setAttribute('cy', y.toFixed(1)); };
+    if ((this.tick = (this.tick || 0) + 1) % 4 === 1) { for (const [c, dot] of el.dots) spot(c, dot); spot(me, el.you); }
+    this.set('c', race.coins, (v) => (el.coins.textContent = v));
+    this.set('n', Math.round(me.nitro), (v) => { el.cells.forEach((c, i) => c.style.setProperty('--f', Math.max(0, Math.min(1, (v - i * 33.3) / 33)))); el.nitro.classList.toggle('ready', v >= 33); });
+    this.set('b', me.boost > 0, (v) => el.rush.classList.toggle('on', v));
+    const gear = Math.min(6, Math.floor(me.v / 9) + 1), rev = me.v >= 54 ? 1 : (me.v / 9) % 1;
+    this.set('e', Math.round(24 + 74 * rev), (v) => (el.rev.style.strokeDashoffset = 100 - v)); this.set('j', gear, (v) => (el.gear.textContent = v)); this.set('s', Math.round(me.v * 4.4), (v) => (el.speed.textContent = v));
+    if (this.count <= 0 && !race.done) this.tips();
   }
 
   tips() {
-    const { run, el } = this;
-    if (this.tipOn && run.time > this.tipOn) { this.tipOn = 0; el.tip.classList.remove('on'); }
+    const { race, el } = this;
+    if (this.tipOn && race.time > this.tipOn) { this.tipOn = 0; el.tip.classList.remove('on'); }
     if (this.tipOn) return;
-    for (const [id, when, text] of TIPS) {
-      if (save.tips[id] || !when(run)) continue;
-      save.tips[id] = 1; keep(); el.tip.textContent = text; el.tip.classList.add('on'); this.tipOn = run.time + 3.6;
-      return;
-    }
+    for (const [id, when, text] of TIPS) { if (save.tips[id] || !when(race)) continue; save.tips[id] = 1; keep(); el.tip.textContent = text; el.tip.classList.add('on'); this.tipOn = race.time + 4; return; }
   }
 
   dispose() { this.stop.abort(); engineSound(0); this.hud.innerHTML = ''; }

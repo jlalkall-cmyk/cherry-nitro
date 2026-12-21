@@ -9,4 +9,4 @@ A cute night-street racer for the phone. Drive deliveries, dodge Officer Waffles
 - `npm run assets` repacks the models after changing anything in `assets/`.
 
 Every number, name and level is in `src/data.js`, including `dedication`, a line shown on the title screen.
-Rules (`sim.js`, `puzzle.js`) are kept apart from drawing (`world.js`, `car.js`, `lens.js`).
+Rules (`race.js`, `track.js`, `puzzle.js`) are kept apart from drawing (`world.js`, `car.js`, `lens.js`).

@@ -1,94 +1,102 @@
+import PICKS from './tracks.json' with { type: 'json' };
+
 // Every number and name in the game. Change things here, not in the code.
 export const CONFIG = {
   title: 'Cherry Nitro',
   dedication: 'made for you, with love', // shown under the title
 };
 
-export const ROAD = { half: 5.4, lanes: [-4.05, -1.35, 1.35, 4.05] };
-
+// Speeds are metres a second, times in seconds.
 export const DRIVE = {
-  baseSpeed: 31, accel: 9, trafficSpeed: 12,
-  lateral: 9.5, lateralAccel: 11, curvePush: 3.4,
-  hitX: 1.45, hitZ: 3.2, nearX: 2.4, invulnerable: 1.7, hitSlow: 0.45,
-  hearts: 3, tank: 41, canFuel: 11, canEvery: 420,
-  boostTime: 1.5, boostMult: 1.45, nitroNear: 14, nitroCoin: 0.7, nitroDrift: 13,
-  jumpSpeed: 7.4, gravity: 13,
-  rainGrip: 0.72, coinLineEvery: 85, coinLine: 6,
+  speed: 37, push: 15, brake: 17, pull: 21, turnMax: 2.1, help: 1.18, helpBend: 0.42, helpLine: 1.1,
+  driftPull: 1.42, driftDrag: 2.2, scrape: 7, band: 0.045,
+  boostTime: 1.5, boostMult: 1.3, towMult: 1.05, nitroNear: 12, nitroDrift: 21, nitroTow: 9, bustTime: 2.4,
+  easePace: 0.03, easeMax: 5,
 };
 
 export const UPGRADES = {
-  engine: { name: 'Engine', does: 'Higher top speed', per: 1.35 },
-  tyres: { name: 'Tyres', does: 'Sharper steering, better in rain', per: 0.085 },
+  engine: { name: 'Engine', does: 'Higher top speed', per: 1.1 },
+  tyres: { name: 'Tyres', does: 'Faster through every corner', per: 0.045 },
   nitro: { name: 'Nitro', does: 'Longer boosts', per: 0.17 },
-  tank: { name: 'Fuel tank', does: 'More fuel at the start', per: 3.2 },
-  bumper: { name: 'Bumper', does: 'An extra heart every 2 levels', per: 0.5 },
+  gearbox: { name: 'Gearbox', does: 'Quicker off the line and out of corners', per: 0.06 },
+  bumper: { name: 'Bumper', does: 'Knocks and barriers slow you less', per: 0.08 },
 };
 export const UPGRADE_MAX = 8;
 export const upgradeCost = (level) => Math.round(60 * Math.pow(1.48, level) / 5) * 5;
 
 export const PETS = {
-  mochi: { name: 'Mochi', kind: 'cat', does: 'Close passes give 60% more nitro', near: 1.6 },
-  biscuit: { name: 'Biscuit', kind: 'dog', does: 'Coins fly to you from the next lane', magnet: 3.3 },
-  boba: { name: 'Boba', kind: 'bunny', does: 'Your first bump costs nothing', shield: 1 },
+  mochi: { name: 'Mochi', kind: 'cat', does: 'Close passes give twice the nitro', near: 2 },
+  biscuit: { name: 'Biscuit', kind: 'dog', does: 'Picks up coins from further away', magnet: 4 },
+  boba: { name: 'Boba', kind: 'bunny', does: 'Your first two knocks cost nothing', soft: 2 },
 };
 
-// speed adds to top speed, grip multiplies steering, nitro multiplies boost time, tank adds seconds.
+// speed adds to top speed; grip, nitro and launch multiply.
 export const CARS = {
-  cherry: { name: 'Cherry', body: 'quickstep', paint: '#ff2f7e', does: 'Happy all-rounder', speed: 0, grip: 1, nitro: 1, tank: 0 },
-  peachy: { name: 'Peachy', body: 'windshift', paint: '#ff7a4d', does: 'Turns like a dream', speed: 0.5, grip: 1.2, nitro: 1, tank: 0 },
-  minty: { name: 'Minty', body: 'skipjack', paint: '#2fd6a8', does: 'Goes for miles on a sip of fuel', speed: 1, grip: 1.05, nitro: 1, tank: 14 },
-  taro: { name: 'Taro', body: 'longnote', paint: '#8a4dff', does: 'Nitro lasts and lasts', speed: 1.5, grip: 1.05, nitro: 1.4, tank: 0 },
-  nova: { name: 'Nova', body: 'bluehour', paint: '#3c2f9e', does: 'Fastest car in town', speed: 4.5, grip: 1.1, nitro: 1.1, tank: -3 },
+  cherry: { name: 'Cherry', body: 'quickstep', paint: '#ff2f7e', does: 'Happy all-rounder', speed: 0, grip: 1, nitro: 1, launch: 1 },
+  peachy: { name: 'Peachy', body: 'windshift', paint: '#ff7a4d', does: 'Glued to the corners', speed: 0.8, grip: 1.12, nitro: 1, launch: 1 },
+  minty: { name: 'Minty', body: 'skipjack', paint: '#2fd6a8', does: 'Leaps off the line', speed: 1.4, grip: 1.05, nitro: 1, launch: 1.25 },
+  taro: { name: 'Taro', body: 'longnote', paint: '#8a4dff', does: 'Nitro lasts and lasts', speed: 2.2, grip: 1.05, nitro: 1.4, launch: 1.05 },
+  nova: { name: 'Nova', body: 'bluehour', paint: '#3c2f9e', does: 'Fastest car in town', speed: 4.5, grip: 1.1, nitro: 1.1, launch: 1.12 },
 };
 
 export const PARTS = [
-  { id: 'turbo', name: 'Turbo Heart', does: 'top speed', stat: 'speed', per: 0.8 },
-  { id: 'springs', name: 'Cloud Springs', does: 'steering', stat: 'grip', per: 0.05 },
+  { id: 'turbo', name: 'Turbo Heart', does: 'top speed', stat: 'speed', per: 0.7 },
+  { id: 'springs', name: 'Cloud Springs', does: 'steering', stat: 'grip', per: 0.025 },
   { id: 'injector', name: 'Sparkle Injector', does: 'boost time', stat: 'nitro', per: 0.1 },
-  { id: 'tank', name: 'Big Sip Tank', does: 'fuel', stat: 'tank', per: 2.5 },
+  { id: 'gears', name: 'Zippy Gearbox', does: 'acceleration', stat: 'launch', per: 0.05 },
 ];
 export const GRADES = ['', 'Bronze', 'Silver', 'Gold'];
 export const HELPERS = { magnet: 80, slot: 50 };
 
+/** Everyone on the grid. flair nudges how quick they are. */
+export const RACERS = {
+  ruby: { name: 'Ruby', kind: 'fox', car: 'peachy', flair: 0.012, look: { glow: '#ff8a2f', vinyl: 'flames', rims: '#17141d' } },
+  bao: { name: 'Bao', kind: 'panda', car: 'minty', flair: 0.008, look: { glow: '#3dff9a', vinyl: 'swoosh', rims: '#ffffff' } },
+  bandit: { name: 'Bandit', kind: 'raccoon', car: 'taro', flair: 0.01, look: { glow: '#8f3dff', vinyl: 'leopard', rims: '#e0a526' } },
+  nova: { name: 'Nova', kind: 'blackcat', car: 'nova', flair: 0.014, look: { glow: '#20d8ff', vinyl: 'butterfly', rims: '#a06bff' } },
+  clover: { name: 'Clover', kind: 'bunny', car: 'cherry', flair: 0, look: { paint: '#f4eef6', glow: '#3dff9a', vinyl: 'blossom', rims: '#ffffff', topper: 'bunny' } },
+  toast: { name: 'Toast', kind: 'dog', car: 'minty', flair: -0.004, look: { paint: '#ffcf3f', glow: '#ff8a2f', rims: '#17141d' } },
+  waffles: { name: 'Waffles', kind: 'waffles', car: 'cherry', look: { body: 'broadside', paint: '#2343b8', vinyl: 'swoosh', glow: '#4a7bff', topper: 'siren' } },
+};
+
 export const DISTRICTS = [
-  { name: 'Blossom Lane', theme: 'blossom', rival: { name: 'Ruby', kind: 'fox', car: 'peachy', line: 'Cute car. You can admire mine from behind.', look: { glow: '#ff8a2f', vinyl: 'flames', rims: '#17141d' } } },
-  { name: 'Neon Downtown', theme: 'neon', rival: { name: 'Bao', kind: 'panda', car: 'minty', line: 'I had three bubble teas. I am VERY awake.', look: { glow: '#3dff9a', vinyl: 'swoosh', rims: '#ffffff' } } },
-  { name: 'Sunset Bay', theme: 'bay', rival: { name: 'Bandit', kind: 'raccoon', car: 'taro', line: 'Finders keepers. I found first place.', look: { glow: '#8f3dff', vinyl: 'leopard', rims: '#e0a526' } } },
-  { name: 'Starlight Pass', theme: 'star', rival: { name: 'Nova', kind: 'blackcat', car: 'nova', line: 'Everyone knows my tail lights. Nobody knows my headlights.', look: { glow: '#20d8ff', vinyl: 'butterfly', rims: '#a06bff' } } },
+  { name: 'Blossom Lane', theme: 'blossom', rival: 'ruby', line: 'Cute car. You can admire mine from behind.' },
+  { name: 'Neon Downtown', theme: 'neon', rival: 'bao', line: 'I had three bubble teas. I am VERY awake.' },
+  { name: 'Sunset Bay', theme: 'bay', rival: 'bandit', line: 'Finders keepers. I found first place.' },
+  { name: 'Starlight Pass', theme: 'star', rival: 'nova', line: 'Everyone knows my tail lights. Nobody knows my headlights.' },
 ];
 const STOPS = [
-  ['drive', ['Flower delivery', 'Bubble tea run', 'Beach picnic', 'Hot cocoa run']],
-  ['drive', ['Birthday cake', 'Late-night ramen', 'Ice cream dash', 'Snow globe drop']],
+  ['race', ['Blossom Loop', 'Neon Circuit', 'Boardwalk Loop', 'Starlight Ring']],
+  ['sprint', ['Petal Sprint', 'Rainy Midnight Dash', 'Palm Tree Sprint', 'Snowfall Sprint']],
   ['chase', ['Officer Waffles', 'Waffles returns', 'Waffles at sunset', 'Waffles on ice']],
-  ['drive', ['Kitten taxi', 'Concert tickets', 'Surfboard drop', 'Star-gazer taxi']],
-  ['garage', ['Build: Turbo Heart', 'Build: Cloud Springs', 'Build: Sparkle Injector', 'Build: Big Sip Tank']],
-  ['race', ['Race Ruby', 'Race Bao', 'Race Bandit', 'Race Nova']],
+  ['race', ['Cherry Grand Prix', 'Downtown Grand Prix', 'Bay Grand Prix', 'Aurora Grand Prix']],
+  ['garage', ['Build: Turbo Heart', 'Build: Cloud Springs', 'Build: Sparkle Injector', 'Build: Zippy Gearbox']],
+  ['boss', ['Race Ruby', 'Race Bao', 'Race Bandit', 'Race Nova']],
 ];
 export const STOPS_PER = STOPS.length;
 export const LEVELS = DISTRICTS.length * STOPS_PER;
 
-export const ROUTES = {
-  scenic: { name: 'Scenic road', does: 'Longer and calmer, 40% more coins', length: 1.22, traffic: 0.8, coins: 1.4, ramps: 0.6 },
-  shortcut: { name: 'Shortcut', does: 'Short and busy, more jumps', length: 0.88, traffic: 1.25, coins: 1, ramps: 1.8 },
+export const TYRES = {
+  grip: { name: 'Grip tyres', does: 'Best on twisty tracks', speed: 0.98, grip: 1.07, wet: 0.8 },
+  slick: { name: 'Speed tyres', does: 'Best on long straights', speed: 1.035, grip: 0.96, wet: 0.72 },
+  rain: { name: 'Rain tyres', does: 'Shrug off wet and icy roads', speed: 0.975, grip: 1, wet: 0.98 },
 };
 
-/** Level n (0-based). Past the last one the town repeats, harder. */
+const TRACK_LAPS = 3;
+/** Level n (0-based). Past the last one the town repeats on new tracks, with faster racers. */
 export function levelAt(n) {
-  const lap = Math.floor(n / LEVELS), at = n % LEVELS;
-  const d = Math.floor(at / STOPS_PER), s = at % STOPS_PER;
-  const [kind, names] = STOPS[s];
-  const hard = Math.min(1.35, at / LEVELS + lap * 0.25);
+  const lap = Math.floor(n / LEVELS), at = n % LEVELS, d = Math.floor(at / STOPS_PER), s = at % STOPS_PER;
+  const [kind, names] = STOPS[s], D = DISTRICTS[d], hard = Math.min(1.5, at / LEVELS + lap * 0.3), grown = Math.min(1, at / LEVELS + (lap % 3) * 0.3);
+  const gp = s === 3, sprint = kind === 'sprint', names5 = ['clover', 'toast', 'ruby', 'bao', 'bandit', 'nova'].filter((id) => id !== D.rival);
   return {
-    n, kind, district: d, name: names[d], theme: DISTRICTS[d].theme, lap,
+    n, kind, district: d, name: names[d], theme: D.theme, lap, rival: D.rival, hard,
     rain: (d === 1 && (s === 1 || s === 3)) || (d === 3 && s === 2),
-    length: Math.round(1550 + 1150 * Math.min(1, hard)),
-    rowGap: 48 - 13 * Math.min(1, hard),
-    crowd: 0.24 + 0.62 * Math.min(1.2, hard),
-    laneChange: hard < 0.25 ? 0 : 0.12 + 0.2 * hard,
-    curve: 0.45 + 0.55 * Math.min(1, hard),
-    rivalSpeed: 29.8 + 11.6 * hard,
-    copSpeed: 29 + 10.4 * hard,
-    reward: Math.round(40 + 60 * hard),
+    laps: gp ? 3 : kind === 'race' || kind === 'boss' ? 2 : 1,
+    track: { pick: PICKS[at + (lap % TRACK_LAPS) * LEVELS], seed: 11 + (at + (lap % TRACK_LAPS) * LEVELS) * 3 + s, length: Math.round((sprint ? 2150 : kind === 'chase' ? 1900 : gp ? 980 : 1080) * (1 + 0.16 * grown)), twist: 0.45 + 0.5 * grown + (gp ? 0.1 : 0), hills: 3 + 3 * grown },
+    field: n === 0 ? ['clover', 'toast', D.rival] : [...names5.slice(0, 4), D.rival],
+    traffic: kind === 'chase' ? 9 + d * 2 : 0,
+    pace: { chase: 36.4, boss: 37.6 }[kind] + { chase: 13, boss: 19 }[kind] * hard || 38.3 + 19 * hard, paceGrip: (kind === 'chase' ? 1.05 : 1.12) + (kind === 'chase' ? 0.36 : 0.62) * hard,
+    reward: Math.round(60 + 60 * hard),
     puzzle: lap ? { types: 8, boxes: 18, slots: 3, hold: 2 } : [
       { types: 5, boxes: 10, slots: 4, hold: 2 }, { types: 6, boxes: 13, slots: 4, hold: 2 },
       { types: 8, boxes: 16, slots: 4, hold: 2 }, { types: 8, boxes: 16, slots: 3, hold: 2 }][d],

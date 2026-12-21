@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import RACERS from './cars.json';
 import STREET from './traffic.json';
 import { CARS } from './data.js';
-import { bend, bendy, bytes, softTexture, heartShape } from './models.js';
+import { bytes, softTexture, heartShape } from './models.js';
 import { vinyl } from './vinyls.js';
 
 const SCALE = 0.8;
@@ -28,16 +28,16 @@ export function streetCars() {
     const map = new THREE.Texture(), img = new Image();
     img.onload = () => { map.needsUpdate = true; }; img.src = 'data:image/png;base64,' + m.img;
     map.image = img; map.flipY = false; map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4;
-    return { geo: shape(m).clone().scale(0.98, 0.98, 0.98), mat: bendy(new THREE.MeshLambertMaterial({ map })) };
+    return { geo: shape(m).clone().scale(0.98, 0.98, 0.98), mat: new THREE.MeshLambertMaterial({ map }) };
   });
 }
 
 function paintwork(color, art) {
   const m = new THREE.MeshPhysicalMaterial({ color, metalness: 0.45, roughness: 0.34, clearcoat: 1, clearcoatRoughness: 0.12 });
   m.onBeforeCompile = (s) => {
-    s.uniforms.uBend = bend; s.uniforms.uArt = { value: art };
-    s.vertexShader = 'uniform vec2 uBend; varying vec3 vSpot; varying vec3 vFace;\n' + s.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
-      { float far = max(0.0, -mvPosition.z - 6.0); mvPosition.xy += uBend * far * far; gl_Position = projectionMatrix * mvPosition; vSpot = position; vFace = normal; }`);
+    s.uniforms.uArt = { value: art };
+    s.vertexShader = 'varying vec3 vSpot; varying vec3 vFace;\n' + s.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
+      vSpot = position; vFace = normal;`);
     s.fragmentShader = s.fragmentShader.replace(...CALM);
     if (art) s.fragmentShader = 'uniform sampler2D uArt; varying vec3 vSpot; varying vec3 vFace;\n' + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
       { float along = clamp((vSpot.z + 2.5) / 5.0, 0.01, 0.99);
@@ -75,13 +75,13 @@ function beamTexture() {
   return (beamTex = new THREE.CanvasTexture(c));
 }
 const heart = (s, depth) => new THREE.ExtrudeGeometry(heartShape(s), { depth, bevelEnabled: true, bevelSize: 0.12 * s, bevelThickness: 0.12 * s, bevelSegments: 3, curveSegments: 12 });
-const glowPlane = (w, l, map, color, opacity) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, l, 1, 6).rotateX(-Math.PI / 2), bendy(new THREE.MeshBasicMaterial({ map, color, opacity, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }))); m.renderOrder = 2; return m; };
+const glowPlane = (w, l, map, color, opacity) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, l, 1, 6).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map, color, opacity, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); m.renderOrder = 2; return m; };
 
 /** look: { car, paint, vinyl, rims, glow, topper, spoiler, name }. The nose points down -z. */
 export function buildCar(look) {
   const spec = CARS[look.car], body = RACERS[look.body || spec.body], car = new THREE.Group(), shell = new THREE.Group();
-  const std = (color, o) => (o?.emissive ? (m) => m : calm)(bendy(new THREE.MeshStandardMaterial({ color, roughness: 0.3, metalness: 0.2, ...o })));
-  const lit = (r, g, b) => { const m = bendy(new THREE.MeshBasicMaterial()); m.color.setRGB(r, g, b); return m; };
+  const std = (color, o) => (o?.emissive ? (m) => m : calm)(new THREE.MeshStandardMaterial({ color, roughness: 0.3, metalness: 0.2, ...o }));
+  const lit = (r, g, b) => { const m = new THREE.MeshBasicMaterial(); m.color.setRGB(r, g, b); return m; };
   const paint = paintwork(look.paint || spec.paint, vinyl(look.vinyl)), trim = std('#17131f', { roughness: 0.55 }), chrome = std('#dcd9ea', { metalness: 1, roughness: 0.16 });
   const mats = {
     paint, trim, chrome, 'wing-paint': paint, 'wing-trim': trim, interior: std('#2a1d38', { roughness: 0.9 }), signal: lit(1.2, 0.5, 0.1),
@@ -90,7 +90,8 @@ export function buildCar(look) {
   };
   const add = (geo, mat, x = 0, y = 0, z = 0, to = shell) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); to.add(m); return m; };
   const pair = (geo, mat, x, y, z) => { add(geo, mat, x, y, z); return add(geo, mat, -x, y, z); };
-  for (const [k, m] of Object.entries(body.groups)) if (!(look.spoiler && k.startsWith('wing-'))) add(shape(m), mats[k]);
+  const fine = []; // hidden on cars far away
+  for (const [k, m] of Object.entries(body.groups)) if (!(look.spoiler && k.startsWith('wing-'))) { const part = add(shape(m), mats[k]); if (['interior', 'chrome', 'signal'].includes(k)) fine.push(part); }
 
   const wheels = [];
   for (const [k, s] of [['fl', -1], ['fl', 1], ['rl', -1], ['rl', 1]]) {
@@ -101,13 +102,13 @@ export function buildCar(look) {
   }
 
   const back = body.tail;
-  if (look.name) add(new THREE.PlaneGeometry(0.62, 0.19), bendy(new THREE.MeshBasicMaterial({ map: plate(look.name), transparent: true })), 0, 0.375, back + 0.035);
-  for (const s of [-0.62, 0.62]) add(new THREE.PlaneGeometry(1.15, 0.62), bendy(new THREE.MeshBasicMaterial({ map: softTexture(), color: '#ff1846', opacity: 0.85, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })), s, 0.56, back + 0.06).renderOrder = 4;
+  if (look.name) add(new THREE.PlaneGeometry(0.62, 0.19), new THREE.MeshBasicMaterial({ map: plate(look.name), transparent: true }), 0, 0.375, back + 0.035);
+  for (const s of [-0.62, 0.62]) add(new THREE.PlaneGeometry(1.15, 0.62), new THREE.MeshBasicMaterial({ map: softTexture(), color: '#ff1846', opacity: 0.85, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }), s, 0.56, back + 0.06).renderOrder = 4;
   const flames = [];
   for (const x of [-0.52, 0.52]) {
     const f = new THREE.Group(); f.position.set(x, 0.23, back); shell.add(f); f.visible = false; flames.push(f);
     for (const [r, l, c, o] of [[0.15, 1.7, [0.5, 0.5, 2.6], 0.75], [0.08, 1.05, [2.6, 1.2, 2.4], 1]]) {
-      const m = bendy(new THREE.MeshBasicMaterial({ transparent: true, opacity: o, blending: THREE.AdditiveBlending, depthWrite: false })); m.color.setRGB(...c);
+      const m = new THREE.MeshBasicMaterial({ transparent: true, opacity: o, blending: THREE.AdditiveBlending, depthWrite: false }); m.color.setRGB(...c);
       add(new THREE.ConeGeometry(r, l, 12).rotateX(Math.PI / 2).translate(0, 0, l / 2), m, 0, 0, 0, f);
     }
   }
@@ -120,9 +121,9 @@ export function buildCar(look) {
   let glow = null;
   if (look.glow) { glow = glowPlane(5.6, 7.4, softTexture(), look.glow === 'rainbow' ? '#fff' : look.glow, 1); glow.position.y = 0.05; car.add(glow); }
   const beams = glowPlane(9, 17, beamTexture(), '#dfe9ff', 0.34); beams.position.set(0, 0.07, body.nose - 8.3); car.add(beams);
-  const shadow = new THREE.Mesh(new THREE.PlaneGeometry(3, 6).rotateX(-Math.PI / 2), bendy(new THREE.MeshBasicMaterial({ map: softTexture(), color: '#000', transparent: true, opacity: 0.8, depthWrite: false })));
+  const shadow = new THREE.Mesh(new THREE.PlaneGeometry(3, 6).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: softTexture(), color: '#000', transparent: true, opacity: 0.8, depthWrite: false }));
   shadow.position.y = 0.03; shadow.renderOrder = 1; car.add(shadow, shell); car.scale.setScalar(SCALE);
-  car.userData = { shell, wheels, flames, glow, shadow, beams, rainbow: look.glow === 'rainbow', siren: look.topper === 'siren' };
+  car.userData = { shell, wheels, flames, glow, shadow, beams, fine, rainbow: look.glow === 'rainbow', siren: look.topper === 'siren' };
   return car;
 }
 

@@ -1,0 +1,55 @@
+{
+  "accel": 232,
+  "brake": 315,
+  "carName": "Longnote",
+  "cls": "S",
+  "color": "#cc00ff",
+  "desc": "A long bonnet, a distant redline and twelve cylinders between them.",
+  "grip": 1.06,
+  "id": "longnote",
+  "lights": {
+    "headKeywords": [
+      "headlight"
+    ],
+    "headMaterials": [
+      "headlight"
+    ],
+    "signalKeywords": [
+      "signal"
+    ],
+    "spotlight": {
+      "intensity": 25,
+      "x": 0,
+      "y": 0.42899999022483826,
+      "z": 2.3450000286102295
+    },
+    "tailKeywords": [
+      "taillight"
+    ],
+    "tailMaterials": [
+      "taillight"
+    ]
+  },
+  "maxSpeed": 348,
+  "model": {
+    "autoScale": false,
+    "darkenGlass": false,
+    "doubleSide": false,
+    "frontZ": 1,
+    "glassExclude": [],
+    "glb": "longnote.glb"
+  },
+  "price": 28000,
+  "steer": 1.95,
+  "visuals": {
+    "paintKeywords": [
+      "paint"
+    ],
+    "rimKeywords": [
+      "rim"
+    ],
+    "wheelKeywords": [
+      "tyre"
+    ]
+  }
+}

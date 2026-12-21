@@ -1,0 +1,55 @@
+{
+  "accel": 145,
+  "brake": 225,
+  "carName": "Skipjack",
+  "cls": "D",
+  "color": "#4488ff",
+  "desc": "Five doors, front drive and a knack for finding gaps.",
+  "grip": 0.88,
+  "id": "skipjack",
+  "lights": {
+    "headKeywords": [
+      "headlight"
+    ],
+    "headMaterials": [
+      "headlight"
+    ],
+    "signalKeywords": [
+      "signal"
+    ],
+    "spotlight": {
+      "intensity": 25,
+      "x": 0,
+      "y": 0.5381999611854553,
+      "z": 2.1050000190734863
+    },
+    "tailKeywords": [
+      "taillight"
+    ],
+    "tailMaterials": [
+      "taillight"
+    ]
+  },
+  "maxSpeed": 230,
+  "model": {
+    "autoScale": false,
+    "darkenGlass": false,
+    "doubleSide": false,
+    "frontZ": 1,
+    "glassExclude": [],
+    "glb": "skipjack.glb"
+  },
+  "price": 0,
+  "steer": 2.2,
+  "visuals": {
+    "paintKeywords": [
+      "paint"
+    ],
+    "rimKeywords": [
+      "rim"
+    ],
+    "wheelKeywords": [
+      "tyre"
+    ]
+  }
+}

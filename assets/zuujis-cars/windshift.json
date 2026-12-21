@@ -1,0 +1,55 @@
+{
+  "accel": 220,
+  "brake": 298,
+  "carName": "Windshift",
+  "cls": "A",
+  "color": "#22cc55",
+  "desc": "Four driven wheels and a high wing keep it planted through the sweepers.",
+  "grip": 1.12,
+  "id": "windshift",
+  "lights": {
+    "headKeywords": [
+      "headlight"
+    ],
+    "headMaterials": [
+      "headlight"
+    ],
+    "signalKeywords": [
+      "signal"
+    ],
+    "spotlight": {
+      "intensity": 25,
+      "x": 0,
+      "y": 0.483599990606308,
+      "z": 2.359999895095825
+    },
+    "tailKeywords": [
+      "taillight"
+    ],
+    "tailMaterials": [
+      "taillight"
+    ]
+  },
+  "maxSpeed": 318,
+  "model": {
+    "autoScale": false,
+    "darkenGlass": false,
+    "doubleSide": false,
+    "frontZ": 1,
+    "glassExclude": [],
+    "glb": "windshift.glb"
+  },
+  "price": 14000,
+  "steer": 2.0,
+  "visuals": {
+    "paintKeywords": [
+      "paint"
+    ],
+    "rimKeywords": [
+      "rim"
+    ],
+    "wheelKeywords": [
+      "tyre"
+    ]
+  }
+}

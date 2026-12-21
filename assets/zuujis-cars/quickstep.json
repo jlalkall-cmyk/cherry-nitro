@@ -1,0 +1,55 @@
+{
+  "accel": 168,
+  "brake": 244,
+  "carName": "Quickstep",
+  "cls": "C",
+  "color": "#ff4422",
+  "desc": "Two seats, rear drive and a tail that follows your lead.",
+  "grip": 0.91,
+  "id": "quickstep",
+  "lights": {
+    "headKeywords": [
+      "headlight"
+    ],
+    "headMaterials": [
+      "headlight"
+    ],
+    "signalKeywords": [
+      "signal"
+    ],
+    "spotlight": {
+      "intensity": 25,
+      "x": 0,
+      "y": 0.444599986076355,
+      "z": 2.180000066757202
+    },
+    "tailKeywords": [
+      "taillight"
+    ],
+    "tailMaterials": [
+      "taillight"
+    ]
+  },
+  "maxSpeed": 262,
+  "model": {
+    "autoScale": false,
+    "darkenGlass": false,
+    "doubleSide": false,
+    "frontZ": 1,
+    "glassExclude": [],
+    "glb": "quickstep.glb"
+  },
+  "price": 2500,
+  "steer": 1.85,
+  "visuals": {
+    "paintKeywords": [
+      "paint"
+    ],
+    "rimKeywords": [
+      "rim"
+    ],
+    "wheelKeywords": [
+      "tyre"
+    ]
+  }
+}

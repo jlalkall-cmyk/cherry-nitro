@@ -1,0 +1,55 @@
+{
+  "accel": 218,
+  "brake": 202,
+  "carName": "Broadside",
+  "cls": "B",
+  "color": "#ffaa00",
+  "desc": "Big V8 torque, square shoulders and a long stretch of bonnet.",
+  "grip": 0.8,
+  "id": "broadside",
+  "lights": {
+    "headKeywords": [
+      "headlight"
+    ],
+    "headMaterials": [
+      "headlight"
+    ],
+    "signalKeywords": [
+      "signal"
+    ],
+    "spotlight": {
+      "intensity": 25,
+      "x": 0,
+      "y": 0.6395999789237976,
+      "z": 2.5199999809265137
+    },
+    "tailKeywords": [
+      "taillight"
+    ],
+    "tailMaterials": [
+      "taillight"
+    ]
+  },
+  "maxSpeed": 288,
+  "model": {
+    "autoScale": false,
+    "darkenGlass": false,
+    "doubleSide": false,
+    "frontZ": 1,
+    "glassExclude": [],
+    "glb": "broadside.glb"
+  },
+  "price": 6000,
+  "steer": 1.5,
+  "visuals": {
+    "paintKeywords": [
+      "paint"
+    ],
+    "rimKeywords": [
+      "rim"
+    ],
+    "wheelKeywords": [
+      "tyre"
+    ]
+  }
+}

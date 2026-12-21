@@ -1,0 +1,17 @@
+{
+  "name": "cherry-nitro",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "assets": "node tools/convert-assets.js && node tools/convert-cars.js",
+    "build": "node tools/build.js",
+    "test": "node --test test/*.test.js",
+    "start": "node tools/serve.js"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "pngjs": "^7.0.0",
+    "three": "^0.188.0"
+  }
+}

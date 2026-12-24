@@ -15,9 +15,9 @@ export function openWorkbench(root, spec, { onDone, onQuit }) {
   root.innerHTML = `<section class="bench">
     <header class="bar"><button class="round" data-b="quit" aria-label="Leave the garage">${icon.back}</button><h1>${spec.part.name}</h1><span class="pill coins">${icon.coin}<b></b></span></header>
     <div class="plan"><div class="making">${partArt(spec.part.id, 'grey')}${partArt(spec.part.id, 'colour')}</div><div><p class="gain">${spec.gain}</p><small>Sets still to fit</small><div class="needs"></div></div></div>
-    <div class="pile"></div>
     <div class="shelf" aria-label="Tray"></div>
     <p class="tip">Three the same snap into the part. Don't let the tray fill up!</p>
+    <div class="pile"></div>
     <footer><button class="helper" data-b="undo">${icon.undo}<span>Undo</span></button><button class="helper" data-b="magnet">${icon.magnet}<span>Finish a set</span><em>${icon.coin}${HELPERS.magnet}</em></button>
       <button class="helper" data-b="slot">${icon.plus}<span>Tray space</span><em>${icon.coin}${HELPERS.slot}</em></button></footer></section>`;
   const $ = (s) => root.querySelector(s), pile = $('.pile'), shelf = $('.shelf'), needs = $('.needs'), colour = $('.colour'), els = new Map();

@@ -17,11 +17,12 @@ export function kenney(name) {
 }
 
 /** Swap the greens in a Kenney model for a theme's leaves and lawn. */
-export function reseason(geo, leaf, lawn) {
+export function reseason(geo, leaf, lawn, windows = null) {
   const c = geo.attributes.color, p = geo.attributes.position, t = new THREE.Color(), hsl = {};
-  const L = new THREE.Color(leaf), G = new THREE.Color(lawn);
+  const L = new THREE.Color(leaf), G = new THREE.Color(lawn), W = windows && new THREE.Color(windows).multiplyScalar(4.5);
   for (let i = 0; i < c.count; i++) {
     t.fromBufferAttribute(c, i).getHSL(hsl);
+    if (W && hsl.l < 0.12 && hsl.s < 0.3 && p.getY(i) > 0.08) { c.setXYZ(i, W.r, W.g, W.b); continue; } // the dark glass, lit from inside
     if (hsl.h < 0.2 || hsl.h > 0.52 || hsl.s < 0.15) continue;
     if (p.getY(i) < 0.045) t.copy(G); else t.copy(L).multiplyScalar(0.65 + hsl.l * 1.3);
     c.setXYZ(i, t.r, t.g, t.b);

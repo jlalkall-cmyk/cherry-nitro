@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { Lens, neonStudio } from './lens.js';
 import { buildCar, streetCars } from './car.js';
 import { Street } from './street.js';
-import { THEMES } from './themes.js';
+import { themeFor } from './themes.js';
 import { Particles } from './particles.js';
 import * as M from './models.js';
 
@@ -50,7 +50,7 @@ export class World {
     const from = { trees: 'grass-trees', tall: 'grass-trees-tall', fountain: 'pavement-fountain' }; this.sources = {};
     for (const n of this.seasonal) { this.sources[n] = from[n] || n.replace('house', 'building-small'); p(n, M.kenney(this.sources[n]), solid, 70); }
     p('palm', M.palmGeo(), solid, 70); for (const n of ['lolly', 'cane', 'mushroom', 'coral', 'castle', 'puff']) p(n, M.PROPS[n](), solid, 60);
-    p('flower', M.PROPS.flower(), solid, 70); p('fan', M.PROPS.fan(), solid, 60); p('bulb', M.PROPS.bulb(), new THREE.MeshBasicMaterial({ color: '#fff' }), 130); p('lamp', M.lampGeo(), solid, 30);
+    p('flower', M.PROPS.flower(), solid, 150); p('fan', M.PROPS.fan(), solid, 60); p('bulb', M.PROPS.bulb(), new THREE.MeshBasicMaterial({ color: '#fff' }), 130); p('lamp', M.lampGeo(), solid, 30);
     streetCars().forEach((c, i) => p('car' + i, c.geo, c.mat, 8));
     p('coin', M.coinGeo(), new THREE.MeshLambertMaterial({ vertexColors: true, emissive: '#7a4a10', emissiveIntensity: 0.55 }), 60);
     p('can', M.fuelGeo(), solid, 6);
@@ -96,11 +96,11 @@ export class World {
   }
 
   setTheme(name, rain = false) {
-    const T = this.theme = THEMES[name];
-    if (this.seasonName !== name) { this.seasonName = name; for (const n of this.seasonal) { const m = this.pools[n].mesh; m.geometry.dispose(); m.geometry = M.reseason(M.kenney(this.sources[n]), T.leaf, T.lawn); } this.paintSky(name === 'neon'); }
+    const T = this.theme = themeFor(name);
+    if (this.seasonName !== name) { this.seasonName = name; for (const n of this.seasonal) { const m = this.pools[n].mesh; m.geometry.dispose(); m.geometry = M.reseason(M.kenney(this.sources[n]), T.leaf, T.lawn, T.windows); } this.paintSky(name.startsWith('neon')); }
     this.hemi.color.set(T.hemi[0]); this.hemi.groundColor.set(T.hemi[1]); this.hemi.intensity = T.hemi[2];
-    this.sun.color.set(T.sun[0]); this.sun.intensity = T.sun[1]; this.archMat.color.set(T.edge);
-    this.scene.fog = new THREE.Fog(T.sky[2], 70, 270);
+    this.sun.color.set(T.sun[0]); this.sun.intensity = T.sun[1]; this.archMat.color.set(T.edge).multiplyScalar(T.neon || 1);
+    this.scene.fog = new THREE.Fog(T.sky[2], ...(T.fog || [70, 270]));
     this.particles.setAir(rain ? 'rain' : this.festive ? 'snow' : T.air);
   }
 
@@ -119,7 +119,7 @@ export class World {
         gr.addColorStop(0, 'transparent'); gr.addColorStop(0.7, ['#6dffc8', '#9d8bff', '#ff9fe0'][a]); gr.addColorStop(1, 'transparent'); x.globalAlpha = 0.32; x.fillStyle = gr; x.beginPath();
         for (let i = 0; i <= 48; i++) x.lineTo(i / 48 * w, y - 55 + wave(i)); for (let i = 48; i >= 0; i--) x.lineTo(i / 48 * w, y + 42 + wave(i)); x.fill(); x.globalAlpha = 1;
       }
-      if (T.moon) for (const mx of [w * 0.3]) { const my = h * 0.385, mr = 40, halo = x.createRadialGradient(mx, my, mr, mx, my, mr * 3.2); halo.addColorStop(0, T.moon + '66'); halo.addColorStop(1, T.moon + '00'); x.fillStyle = halo; x.fillRect(mx - 200, my - 200, 400, 400); x.fillStyle = T.moon; x.beginPath(); x.arc(mx, my, mr, 0, 7); x.fill(); }
+      if (T.moon) for (const mx of [w * 0.3]) { const my = h * 0.385, mr = 40 * (T.moonSize || 1), halo = x.createRadialGradient(mx, my, mr, mx, my, mr * 3.2); halo.addColorStop(0, T.moon + '66'); halo.addColorStop(1, T.moon + '00'); x.fillStyle = halo; x.fillRect(mx - mr * 4, my - mr * 4, mr * 8, mr * 8); x.fillStyle = T.moon; x.beginPath(); x.arc(mx, my, mr, 0, 7); x.fill(); if (T.moonSize > 1.5) { x.fillStyle = 'rgba(90,110,170,.2)'; for (const [a, b, r] of [[-0.35, -0.3, 0.24], [0.3, -0.45, 0.13], [0.35, 0.15, 0.27], [-0.2, 0.4, 0.17], [-0.62, 0.15, 0.1], [0.05, -0.05, 0.09]]) { x.beginPath(); x.arc(mx + a * mr, my + b * mr, r * mr, 0, 7); x.fill(); } } }
       // Soft clouds, two rows of hills, then the town.
       if (!flat) {
         for (let i = 0; i < 26; i++) { const cx = hash(i + 700) * w, cy = h * (0.33 + hash(i + 800) * 0.12), cw = 60 + hash(i + 900) * 130; for (let j = 0; j < 7; j++) { const px = cx + (j - 3) * cw * 0.24, r = cw * (0.32 - Math.abs(j - 3) * 0.06), py = cy - r * 0.3 * hash(i * 9 + j); for (const wrapX of [0, w, -w]) { const g2 = x.createRadialGradient(px + wrapX, py, 0, px + wrapX, py, r); g2.addColorStop(0, 'rgba(255,235,248,.2)'); g2.addColorStop(1, 'rgba(255,235,248,0)'); x.fillStyle = g2; x.fillRect(px + wrapX - r, py - r, r * 2, r * 2); } } }
@@ -139,7 +139,7 @@ export class World {
     if (this.theme?.floor) this.paintSky();
   }
 
-  drop(car) { this.scene.remove(car); car.traverse((o) => { if (o.isMesh) { if (!o.geometry.userData.shared) o.geometry.dispose(); o.material.dispose(); } }); }
+  drop(car) { this.scene.remove(car); car.traverse((o) => { if (o.isMesh) { if (!o.geometry.userData.shared) o.geometry.dispose(); if (o.material.map?.userData.own) o.material.map.dispose(); o.material.dispose(); } }); }
   setCar(look) { if (this.car) this.drop(this.car); this.car = buildCar(look); this.car.rotation.order = 'YXZ'; this.scene.add(this.car); }
   /** looks: { racer id: look } for everyone but the player. */
   setRacers(looks) {

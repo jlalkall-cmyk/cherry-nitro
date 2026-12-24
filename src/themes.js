@@ -49,3 +49,22 @@ Object.assign(THEMES.blossom, { hill: ['#a8528f', '#6a3580'], bloom: ['#ffd3e4',
 Object.assign(THEMES.neon, { hill: ['#4a2478', '#2c1858'], bloom: ['#ff5cb0', '#35e4ff', '#a06bff'] });
 Object.assign(THEMES.bay, { hill: ['#b85a7a', '#7d3f78'], bloom: ['#ffd45e', '#ff8f6a', '#fff1d0'] });
 Object.assign(THEMES.star, { hill: ['#a9c4ea', '#6a8cc8'], bloom: ['#ffffff', '#c8e6ff', '#9fd0ff'] });
+
+/** How a place looks when the tour comes back: its own colours, pulled towards a new time of day. */
+const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+const mix = (a, b, t) => { const A = rgb(a), B = rgb(b); return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * t).toString(16).padStart(2, '0')).join(''); };
+const TINTS = {
+  moon: { sky: ['#030823', '#16306f', '#86a8e6'], own: 0.12, land: '#1d3a7c', by: 0.55, road: '#0f1730', edge: '#c4dcff', line: '#eaf2ff', hemi: ['#a8c4ff', '#2c3f80', 1.55], sun: ['#dbe8ff', 1.5], moon: '#d3def5', moonSize: 1.9, stars: 130, windows: '#ffd98a' },
+  dawn: { sky: ['#5b4f9e', '#f0957f', '#ffd9a0'], own: 0.14, land: '#e8a884', by: 0.42, road: '#43323f', edge: '#ffcf6b', line: '#fff4dc', hemi: ['#ffdcc0', '#a8708a', 1.9], sun: ['#ffc48a', 2], moon: '#fff0c4', moonSize: 1.7, stars: 12, fog: [28, 205] },
+  bloom: { sky: ['#5f7fdc', '#c9a0e8', '#ffc4de'], own: 0.16, land: '#5fa87c', by: 0.72, road: '#4a4368', edge: '#ff8fc4', line: '#ffffff', hemi: ['#ffeaf6', '#8f9cc8', 2], sun: ['#fff0d8', 1.7], moon: '#fff6d8', moonSize: 1.2, stars: 0, air: 'petal', petals: 2.6, flowers: ['#ff7fb8', '#ffe45e', '#ffffff'] },
+  dark: { sky: ['#010103', '#0b0418', '#3a0d4a'], own: 0.08, land: '#0a0616', by: 0.74, road: '#07060d', edge: '#ff2fa8', line: '#8ff4ff', hemi: ['#8f7ad8', '#1c1034', 1.35], sun: ['#ff8fe0', 0.9], moon: null, moonSize: 1, stars: 150, windows: '#ff8fe8', neon: 2.1 },
+};
+export const TINT_NAMES = Object.keys(TINTS);
+const made = {};
+/** name is a theme, or a theme and a time of day such as "candy@moon". */
+export function themeFor(name) {
+  if (THEMES[name]) return THEMES[name];
+  if (made[name]) return made[name];
+  const [base, tint] = name.split('@'), T = THEMES[base], V = TINTS[tint], land = (c, k = 1) => mix(c, V.land, V.by * k);
+  return (made[name] = { ...T, sky: V.sky.map((c, i) => mix(c, T.sky[i], V.own)), ground: land(T.ground), leaf: land(T.leaf, 0.7), lawn: land(T.lawn), road: V.road, edge: mix(V.edge, T.edge, 0.22), line: V.line, hemi: V.hemi, sun: V.sun, air: V.air || T.air, moon: V.moon, moonSize: V.moonSize, stars: V.stars, hill: T.hill.map((c) => land(c, 1.1)), bloom: V.flowers || T.bloom, petals: V.petals || 1, fog: V.fog, windows: V.windows, neon: V.neon || 1 });
+}

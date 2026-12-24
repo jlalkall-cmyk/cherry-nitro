@@ -13,7 +13,7 @@ async function open(w, h, save) {
   const ctx = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: true, isMobile: true, deviceScaleFactor: 1 }), page = await ctx.newPage();
   if (save) await ctx.addInitScript((s) => { if (!localStorage.getItem('cherry-nitro-1')) localStorage.setItem('cherry-nitro-1', s); }, JSON.stringify(save));
   page.on('pageerror', (e) => errors.push(String(e))); page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
-  await page.goto(`http://127.0.0.1:${process.env.PORT || 8090}/`); await page.waitForSelector('.logo'); await page.evaluate(() => { window.cherryNitro.world.lens.auto = false; });
+  await page.goto(`http://127.0.0.1:${process.env.PORT || 8090}/`); await page.waitForSelector('.logo', { timeout: 60000 }).catch(async (e) => { console.log('stuck page says:', await Promise.race([page.evaluate(() => document.readyState + ' | ' + document.querySelector('#ui')?.innerText + ' | gl ' + !!document.createElement('canvas').getContext('webgl2')), new Promise((r) => setTimeout(() => r('no answer'), 5000))]), errors); throw e; }); await page.evaluate(() => { window.cherryNitro.world.lens.auto = false; });
   return page;
 }
 const shot = async (page, name) => { await page.waitForTimeout(450); await page.screenshot({ path: `shots/${engine}-${name}.png` }); };
@@ -67,6 +67,8 @@ await p.evaluate(() => { window.cherryNitro.save.level = 47; });
 await moment(p, 0, 1.4, '30-grid'); await moment(p, 24, 9, '31-candy'); await moment(p, 25, 8, '32-drift', 'corner'); await moment(p, 27, 14, '33-knockout'); await moment(p, 31, 9, '34-fairy'); await moment(p, 36, 9, '35-cove'); await moment(p, 45, 12, '36-cloud', 'corner'); await moment(p, 9, 10, '37-neon-rain');
 await p.evaluate(() => { window.cherryNitro.world.festive = false; }); await moment(p, 3, 8, '38-no-xmas'); await moment(p, 18, 9, '39-star');
 
+await p.evaluate(() => { window.cherryNitro.save.level = 250; window.cherryNitro.map(); }); await shot(p, '60-map-late');
+for (const [n, name] of [[51, '61-moon'], [48, '62-moon-neon'], [97, '63-dawn'], [111, '64-dawn-candy'], [145, '65-bloom'], [168, '66-bloom-b'], [193, '67-dark'], [216, '68-dark-b']]) await moment(p, n, 9, name);
 await p.context().close();
 // A brand new player: the first race starts, and dragging right steers right.
 const q = await open(390, 844); await q.click('[data-do=home]'); await q.waitForTimeout(200);

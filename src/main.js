@@ -129,7 +129,7 @@ function map() {
       const n = first + s, l = D.levelAt(n), open = n <= save.level;
       return `<li class="s${s} ${open ? '' : 'locked'} ${n === save.level ? 'now' : ''}"><button data-do="prep" data-arg="${n}" ${open ? '' : 'disabled'}><span class="node ${l.kind}">${open ? n + 1 : icon.lock}</span><span class="label"><b>${l.name}</b><small>${KIND[l.kind][0]}</small>${n < save.level ? stars(save.stars[n] || 0) : ''}</span></button></li>`;
     }).join('');
-    return `<section class="district ${a.theme}"><h2>${a.name}</h2><p class="sum">${i <= at ? `${icon.star} ${got} of 18` : `Opens at level ${first + 1}`}</p><ol>${nodes}</ol></section>`;
+    return `<section class="district ${a.base || a.theme} ${a.tint ? 'tint ' + a.tint : ''}"><h2>${a.name}</h2><p class="sum">${i <= at ? `${icon.star} ${got} of 18` : `Opens at level ${first + 1}`}</p><ol>${nodes}</ol></section>`;
   }).join('');
   go('map', `<header class="bar"><h1>Level ${save.level + 1}</h1><span class="grow"></span>${wallet()}</header>${areas}<p class="more">The road keeps going...</p>${nav('map')}`);
   $('li.now')?.scrollIntoView({ block: 'center' });

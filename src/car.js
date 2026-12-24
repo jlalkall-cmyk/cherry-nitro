@@ -66,7 +66,7 @@ function plate(text) {
   let size = 54;
   do x.font = `${size--}px "Lilita One", sans-serif`; while (x.measureText(text).width > 218);
   x.fillText(text, 128, 43);
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.userData.own = true; // cleared with its car
   return t;
 }
 

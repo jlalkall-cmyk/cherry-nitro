@@ -104,3 +104,13 @@ test('every cup can be won from scratch by a good driver and a casual one', asyn
     console.log('cup', c.name, skill > 0.5 ? 'good' : 'casual', log.join(' '));
   }
 });
+
+test('a returning track never meets the same place in the same colours', async () => {
+  const { THEMES, themeFor } = await import('../src/themes.js'), seen = new Map();
+  for (let n = 0; n < 1000; n++) {
+    const l = levelAt(n), T = themeFor(l.theme), key = [n % 72, l.track.mirror, l.theme].join();
+    assert.ok(!seen.has(key), `level ${n + 1} is level ${seen.get(key) + 1} again`); seen.set(key, n);
+    for (const c of [...T.sky, T.ground, T.leaf, T.lawn, T.edge, ...T.hill]) assert.match(c, /^#[0-9a-f]{6}$/i);
+    if (n < 48) assert.ok(THEMES[l.theme]);
+  }
+});

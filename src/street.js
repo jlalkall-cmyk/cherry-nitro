@@ -43,6 +43,7 @@ export class Street {
     this.clear(); this.track = T;
     const H = T.half, add = (geo, o, order = 0) => { const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, ...o })); m.renderOrder = order; m.frustumCulled = false; this.group.add(m); return m; };
     const mix = (a, b, t) => new THREE.Color(a).lerp(new THREE.Color(b), t);
+    const rail = new THREE.Color(theme.edge).multiplyScalar(theme.neon || 1);
     this.ground(T, theme);
     add(ribbon(T, -H - 5, H + 5, 0.05, 0.05), { color: mix(theme.road, '#ffffff', 0.2) });
     this.shiny(add(ribbon(T, -H, H, 0.1, 0.1, 1 / 14), { map: roadPicture(theme, rain) }).material, theme, rain);
@@ -51,8 +52,8 @@ export class Street {
     for (const side of [-1, 1]) {
       add(ribbon(T, side * (H - 1.1), side * H, 0.13, 0.16, 1 / 3.2, (i) => T.bend[i] * side > 0.009), { map: side > 0 ? kerb.clone() : kerb });
       add(ribbon(T, side * (H + 0.35), side * (H + 0.35), 0.05, 0.95), { color: mix(theme.road, '#8a78c8', 0.28) });
-      add(ribbon(T, side * (H + 0.3), side * (H + 0.75), 1, 1), { color: theme.edge });
-      add(ribbon(T, side * (H + 0.34), side * (H + 0.34), 0.5, 0.62), { color: theme.edge });
+      add(ribbon(T, side * (H + 0.3), side * (H + 0.75), 1, 1), { color: rail });
+      add(ribbon(T, side * (H + 0.34), side * (H + 0.34), 0.5, 0.62), { color: rail });
       add(ribbon(T, side * (H - 2.2), side * (H + 0.3), 0.17, 0.17), { map: this.fade ||= canvas(64, 4, (x) => { const g = x.createLinearGradient(0, 0, 64, 0); g.addColorStop(0, '#000'); g.addColorStop(1, '#777'); x.fillStyle = g; x.fillRect(0, 0, 64, 4); }), color: theme.edge, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false }, 2);
     }
     this.furnish(T, theme);
@@ -78,7 +79,7 @@ export class Street {
   trim(T, theme, festive) {
     const p = {}, o = new THREE.Object3D(), H = T.half, blooms = theme.bloom.map((c) => new THREE.Color(c));
     const put = (kind, s, off, y, ry, size, color, near) => { T.at(s, off, p); o.position.set(p.x, T.height(p.x, p.z) + y, p.z); o.rotation.set(0, p.h + ry, 0); o.scale.setScalar(size); o.updateMatrix(); this.spots.push({ kind, x: p.x, z: p.z, m: o.matrix.clone(), color, near, hop: kind === 'fan' ? hash(s * 3.3 + off) * 6 : 0 }); };
-    for (let s = 0, k = 9001; s < T.length; s += 2.6, k++) { const side = hash(k) < 0.5 ? -1 : 1; put('flower', s, side * (H + 1.5 + hash(k + 40) * 3), -0.05, hash(k) * 6, 1 + hash(k + 7) * 0.8, blooms[k % 3], 80); }
+    for (let s = 0, k = 9001; s < T.length; s += 2.6 / (theme.petals || 1), k++) { const side = hash(k) < 0.5 ? -1 : 1; put('flower', s, side * (H + 1.5 + hash(k + 40) * 3), -0.05, hash(k) * 6, 1 + hash(k + 7) * 0.8, blooms[k % 3], 80); }
     const crowd = (s, side, n) => { for (let i = 0; i < n; i++) put('fan', s + (i - n / 2) * 1.15, side * (H + 1.7 + (i % 2) * 1), 0, -side * Math.PI / 2, 0.9 + hash(s + i) * 0.35, COATS[Math.floor(hash(s * 1.7 + i) * 7)], 130); };
     for (const side of [-1, 1]) crowd(10, side, 11);
     let bend = 0; for (let i = 0; i < T.n; i++) if (Math.abs(T.bend[i]) > 1 / 60 && i - bend > 34) { bend = i; crowd(i * T.step + 8, -Math.sign(T.bend[i]), 7); }

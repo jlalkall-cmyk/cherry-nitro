@@ -123,13 +123,14 @@ export const AREAS = [
   { name: 'Cloud Castle', theme: 'cloud', rival: 'stardust', line: 'I leave rainbows. You will be seeing a lot of them.', kinds: KNOCKY, names: ['Castle Knockout', 'Rainbow Sprint', 'Cotton Drift', 'Royal Grand Prix'] },
 ];
 export const PER_AREA = 6;
-const TOURS = ['by Moonlight', 'at Dawn', 'in Bloom', 'After Dark'], WORD_A = ['Glitter', 'Velvet', 'Honey', 'Midnight', 'Ribbon', 'Sherbet', 'Diamond', 'Dreamy', 'Peach', 'Lucky', 'Crystal'], WORD_B = { race: ['Circuit', 'Loop', 'Ring'], sprint: ['Sprint', 'Dash'], drift: ['Drift', 'Slide'], knockout: ['Knockout', 'Showdown'], chase: ['Chase', 'Getaway'] };
+const TOURS = [['by Moonlight', 'moon'], ['at Dawn', 'dawn'], ['in Bloom', 'bloom'], ['After Dark', 'dark']], WORD_A = ['Glitter', 'Velvet', 'Honey', 'Midnight', 'Ribbon', 'Sherbet', 'Diamond', 'Dreamy', 'Peach', 'Lucky', 'Crystal'], WORD_B = { race: ['Circuit', 'Loop', 'Ring'], sprint: ['Sprint', 'Dash'], drift: ['Drift', 'Slide'], knockout: ['Knockout', 'Showdown'], chase: ['Chase', 'Getaway'] };
 /** Area i (0-based). After the last one the tour goes on, with fresh tracks and names. */
 export function areaAt(i) {
-  const a = AREAS[i % AREAS.length], tour = Math.floor(i / AREAS.length);
+  // Each time round starts one area further on, so a track that returns never meets the same place in the same colours.
+  const tour = Math.floor(i / AREAS.length), a = AREAS[(i + tour) % AREAS.length], [when, tint] = TOURS[(tour + 3) % TOURS.length];
   if (!tour) return { ...a, i, tour };
   const champions = ['nova', 'truffle', 'ruby', 'pearl', 'bao', 'stardust', 'bandit', 'fern'];
-  return { ...a, i, tour, name: `${a.name} ${TOURS[(tour - 1) % TOURS.length]}`, rival: champions[(i + tour) % 8], line: 'Back for more? So am I.', kinds: i % 2 ? KNOCKY : DRIFTY, names: null };
+  return { ...a, i, tour, name: `${a.name} ${when}`, base: a.theme, tint, theme: `${a.theme}@${tint}`, rival: champions[(i + tour) % 8], line: 'Back for more? So am I.', kinds: i % 2 ? KNOCKY : DRIFTY, names: null };
 }
 
 export const TYRES = {

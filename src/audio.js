@@ -55,7 +55,7 @@ const SONGS = {
   star: { beat: 0.128, drums: true, chords: [[52, 55, 59, 62], [48, 52, 55, 59], [55, 59, 62, 66], [50, 54, 57, 61]] },
 };
 let song = SONGS.calm;
-export function setSong(name) { song = SONGS[name] || SONGS.calm; }
+export function setSong(name) { song = SONGS[name.split('@')[0]] || SONGS.calm; }
 
 function bar(step, t) {
   const s = step % 16, chord = song.chords[Math.floor(step / 16) % 4], bus = musicBus, long = song.beat;

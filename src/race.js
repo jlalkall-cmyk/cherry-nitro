@@ -1,38 +1,42 @@
 // The racing rules. No graphics in here, so tests can run whole races.
-import { DRIVE as G, UPGRADES, PETS, CARS, PARTS, TYRES, RACERS } from './data.js';
+import { DRIVE as G, UPGRADES, PETS, CARS, PARTS, TYRES, RACERS, GADGETS, CAR_LEVELS, CAR_LEVEL_SPEED } from './data.js';
 import { Track, wrap } from './track.js';
 import { rng } from './rng.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 /** Final stats from the car, the upgrades and the garage-built parts. */
-export function carStats({ car = 'cherry', upgrades = {}, parts = {} }) {
-  const c = CARS[car], u = (k) => (upgrades[k] || 0) * UPGRADES[k].per, part = { speed: 0, grip: 0, nitro: 0, launch: 0 };
+export function carStats({ car = 'cherry', upgrades = {}, parts = {}, driven = {} }) {
+  const c = CARS[car], u = (k) => (upgrades[k] || 0) * UPGRADES[k].per, part = { speed: 0, grip: 0, nitro: 0, launch: 0, charge: 0, tough: 0 };
   for (const p of PARTS) part[p.stat] += (parts[p.id] || 0) * p.per;
   return {
-    speed: G.speed + c.speed + u('engine') + part.speed, grip: c.grip * (1 + u('tyres') + part.grip),
-    boost: G.boostTime * c.nitro * (1 + u('nitro') + part.nitro), launch: c.launch * (1 + u('gearbox') + part.launch), tough: u('bumper'),
+    speed: G.speed + c.speed + u('engine') + part.speed + (carLevel(driven[car]) - 1) * CAR_LEVEL_SPEED, grip: c.grip * (1 + u('tyres') + part.grip),
+    boost: G.boostTime * c.nitro * (1 + u('nitro') + part.nitro), launch: c.launch * (1 + u('gearbox') + part.launch), tough: Math.min(0.92, u('bumper') * 0.75 + part.tough), charge: 1 + part.charge,
   };
 }
+export const carLevel = (races = 0) => CAR_LEVELS.filter((v) => races >= v).length;
 export const trackFor = (level) => new Track(level.track);
 
 export class Race {
-  constructor(level, { tyres = 'grip', pet = 'mochi', stats, seed = 1, track = null, ease = 0 }) {
-    const t = TYRES[tyres], wet = level.rain ? t.wet : 1, rand = rng(seed * 31 + level.n);
-    Object.assign(this, { level, track: track || trackFor(level), pet: PETS[pet], stats, rand, time: 0, done: null, stars: 0, events: [], coins: 0, caught: 0, bumps: 0, passes: 0, place: 1, bust: 0, soft: PETS[pet].soft || 0 });
+  constructor(level, { tyres = 'grip', pet = 'mochi', stats, seed = 1, track = null, ease = 0, gadgets = [] }) {
+    const perk = Object.assign({}, ...gadgets.map((g) => GADGETS[g]?.perk)), P = PETS[pet];
+    const t = TYRES[tyres], wet = level.rain && !perk.dry ? t.wet : 1, rand = rng(seed * 31 + level.n);
+    Object.assign(this, { level, track: track || trackFor(level), pet: PETS[pet], stats, rand, time: 0, done: null, stars: 0, events: [], coins: 0, caught: 0, bumps: 0, passes: 0, place: 1, bust: 0, soft: (P.soft || 0) + (perk.soft || 0), perk, drifts: 0, boosts: 0, score: 0, knocked: 0 });
+    this.reach = Math.max(P.magnet || 1.9, perk.magnet || 0); this.worth = (P.coins || 1) * (perk.coins || 1); this.driftFill = (P.drift || 1) * (perk.drift || 1);
     const kind = Math.min(ease, G.easeMax); // losses so far on this stop: rivals relax a little each time
     this.pace = level.pace * (1 - G.easePace * kind); this.paceGrip = level.paceGrip * (1 - 2 * G.easePace * kind);
     this.laps = level.laps; this.goal = this.laps * this.track.length;
     this.top = stats.speed * t.speed; this.grip = stats.grip * t.grip * wet;
-    const field = level.kind === 'boss' ? [level.rival] : level.kind === 'chase' ? ['waffles'] : level.field;
+    const field = level.field;
     const slots = field.length + 1;
     const grid = (i) => ({ s: -8 - i * 6.5, off: i % 2 ? 3 : -3 });
-    const me = { me: true, id: 'me', ...grid(level.kind === 'chase' ? 0 : slots - 1), i: 0, v: 0, steer: 0, slip: 0, travel: 0, yaw: 0, boost: 0, drift: 0, nitro: 34 };
+    const me = { me: true, id: 'me', ...grid(level.kind === 'chase' ? 0 : slots - 1), i: 0, v: 0, steer: 0, slip: 0, travel: 0, yaw: 0, boost: 0, drift: 0, nitro: Math.min(100, 34 + (P.nitro || 0) + (perk.nitro || 0)) };
+    if (perk.launch) me.boost = 1.4;
     this.me = me; this.input = { steer: 0, drift: false };
     this.track.at(me.s, me.off, me); me.travel = me.yaw = me.h; me.i = this.track.index(me.s); me.lap = -1;
     this.others = field.map((id, k) => {
       const start = level.kind === 'chase' ? { s: -44, off: 0 } : grid(k), r = RACERS[id] || {};
-      return { id, ...start, v: 0, boost: 0, drift: 0, slip: 0, side: 0, aim: 0, wait: 6 + rand() * 8, flair: 1 + (r.flair || 0) + (rand() - 0.5) * 0.012 - (level.kind === 'race' || level.kind === 'sprint' ? k * 0.009 : 0), line: (rand() - 0.5) * 3 };
+      return { id, ...start, v: 0, boost: 0, drift: 0, slip: 0, side: 0, aim: 0, wait: 6 + rand() * 8, flair: 1 + (r.flair || 0) + (rand() - 0.5) * 0.012 - (['race', 'sprint', 'knockout'].includes(level.kind) ? k * 0.009 : 0), line: (rand() - 0.5) * 3 };
     });
     this.traffic = Array.from({ length: level.traffic || 0 }, (_, k) => ({ id: 'car' + k, look: Math.floor(rand() * 5), s: 130 + (k + rand() * 0.5) * (this.goal - 200) / level.traffic, off: (k % 2 ? 1 : -1) * (2.2 + rand() * 3), v: 13, slip: 0, passed: false }));
     this.pickups = [];
@@ -42,6 +46,11 @@ export class Race {
       else for (let k = 0; k < 5; k++) this.pickups.push({ kind: 'coin', s: s + k * 4.5, off: clamp(off + (k - 2) * 0.35 * inside, -6.5, 6.5), lap: -1 });
     }
     this.coinsTotal = this.pickups.filter((p) => p.kind === 'coin').length * this.laps;
+    if (level.kind === 'drift') {
+      // Metres of bend on the lap; the stars ask for a share of them spent sideways.
+      const bends = this.track.bend.filter((b) => Math.abs(b) > 0.011).length * this.track.step, soft = 1 - 0.1 * kind;
+      this.targets = G.driftStars.map((v) => Math.round(bends * v * soft) * 10);
+    }
     this.near = {}; this.tmp = {};
     for (const c of [...this.others, ...this.traffic]) this.settle(c);
     this.order(true);
@@ -53,9 +62,9 @@ export class Race {
   fireNitro() {
     const me = this.me;
     if (this.done || me.nitro < 33 || me.boost > 0) return false;
-    me.nitro = Math.max(0, me.nitro - 33.3); me.boost = this.stats.boost; this.emit('boost'); return true;
+    me.nitro = Math.max(0, me.nitro - 33.3); me.boost = this.stats.boost; this.boosts++; this.emit('boost'); return true;
   }
-  addNitro(n) { const a = Math.floor(this.me.nitro / 33.3); this.me.nitro = Math.min(100, this.me.nitro + n); if (Math.floor(this.me.nitro / 33.3) > a) this.emit('charge'); }
+  addNitro(n, plain) { if (!plain) n *= this.stats.charge || 1; const a = Math.floor(this.me.nitro / 33.3); this.me.nitro = Math.min(100, this.me.nitro + n); if (Math.floor(this.me.nitro / 33.3) > a) this.emit('charge'); }
 
   step(dt) {
     if (this.done) return;
@@ -72,6 +81,18 @@ export class Race {
       this.bust = clamp(this.bust + (gap < 7 ? dt / G.bustTime : -dt * 0.25), 0, 1);
       if (this.bust >= 1) return this.finish('caught');
     }
+    if (this.level.kind === 'knockout' && this.others.length > 1) {
+      const lead = Math.max(me.s, ...this.others.map((c) => c.s));
+      this.nextOut = this.goal * (0.25 + 0.17 * this.knocked);
+      this.outIn = this.nextOut - lead;
+      if (lead >= this.nextOut) {
+        this.knocked++;
+        const last = this.others.reduce((a, c) => (c.s < a.s ? c : a));
+        if (me.s < last.s) return this.finish('out');
+        this.others.splice(this.others.indexOf(last), 1); this.emit('out', { id: last.id }); this.order(true);
+      }
+    }
+    if (me.s >= this.goal && this.level.kind === 'drift') return this.finish(this.score * 10 >= this.targets[0] ? 'win' : 'beaten');
     if (me.s >= this.goal) return this.finish(this.level.kind === 'boss' ? (this.place === 1 ? 'win' : 'beaten') : this.place <= 3 || this.level.kind === 'chase' ? 'win' : 'beaten');
     if (this.time > 260) return this.finish('beaten');
   }
@@ -93,16 +114,16 @@ export class Race {
     me.yaw = me.travel - me.slip;
 
     const corner = T.limit(me.s + 2, G.pull * this.grip * (sliding ? G.driftPull : 1) * G.help, G.brake);
-    let top = this.top * (me.boost > 0 ? G.boostMult : 1) * (this.tow > 0 ? G.towMult : 1) * (1 - 0.05 * turn);
+    let top = this.top * (me.boost > 0 ? G.boostMult : 1) * (this.tow > 0 ? 1 + (G.towMult - 1) * (this.perk.tow || 1) : 1) * (1 - 0.05 * turn);
     if (corner < top) top = corner;
     if (this.input.drift && !sliding) top = Math.min(top, 14);
     const push = G.push * st.launch * (me.boost > 0 ? 2.4 : 1) * clamp(1.25 - me.v / (this.top * 1.15), 0.16, 1);
     me.v += clamp(top - me.v, -G.brake * 1.5 * dt, push * dt);
     if (sliding) {
       me.v = Math.max(12, me.v - G.driftDrag * turn * dt);
-      this.addNitro(G.nitroDrift * turn * dt * (Math.abs(k) > 0.008 ? 1 : 0.25));
-      me.drift += dt;
-    } else { if (me.drift > 0.9) this.emit('drift', { long: me.drift > 1.8 }); me.drift = 0; }
+      this.addNitro(this.driftFill * G.nitroDrift * turn * dt * (Math.abs(k) > 0.008 ? 1 : 0.25));
+      me.drift += dt; if (Math.abs(k) > 0.008) this.score += turn * me.v * dt;
+    } else { if (me.drift > 0.9) this.drifts++, this.emit('drift', { long: me.drift > 1.8 }); me.drift = 0; }
 
     me.x -= Math.sin(me.travel) * me.v * dt; me.z -= Math.cos(me.travel) * me.v * dt;
     const at = T.locate(me.x, me.z, me.i, this.tmp), before = ((me.s % T.length) + T.length) % T.length;
@@ -178,11 +199,11 @@ export class Race {
   }
 
   collect() {
-    const me = this.me, L = this.track.length, lap = Math.max(0, Math.floor(me.s / L)), here = ((me.s % L) + L) % L, reach = this.pet.magnet || 1.9;
+    const me = this.me, L = this.track.length, lap = Math.max(0, Math.floor(me.s / L)), here = ((me.s % L) + L) % L, reach = this.reach;
     for (const p of this.pickups) {
       if (p.lap >= lap || Math.abs(p.s - here) > 2.4 || Math.abs(p.off - me.off) > (p.kind === 'coin' ? reach : 2.1)) continue;
       p.lap = lap;
-      if (p.kind === 'coin') { this.coins++; this.caught++; this.addNitro(0.6); this.emit('coin'); } else { this.addNitro(33.4); this.emit('can'); }
+      if (p.kind === 'coin') { this.caught++; this.coins = Math.floor(this.caught * this.worth); this.addNitro(0.6); this.emit('coin'); } else { this.addNitro(33.4, true); this.emit('can'); }
     }
   }
 
@@ -197,7 +218,8 @@ export class Race {
     this.done = result;
     if (result === 'win') {
       const k = this.level.kind;
-      if (k === 'race' || k === 'sprint') this.stars = 4 - this.place;
+      if (k === 'race' || k === 'sprint' || k === 'knockout') this.stars = 4 - this.place;
+      else if (k === 'drift') this.stars = this.targets.filter((v) => this.score * 10 >= v).length;
       else this.stars = 1 + (this.bumps <= 3 ? 1 : 0) + (this.caught >= this.coinsTotal * 0.35 ? 1 : 0);
     }
     this.emit('done', { result });

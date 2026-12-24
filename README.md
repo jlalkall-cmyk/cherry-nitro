@@ -10,3 +10,9 @@ A cute night-street racer for the phone. Drive deliveries, dodge Officer Waffles
 
 Every number, name and level is in `src/data.js`, including `dedication`, a line shown on the title screen.
 Rules (`race.js`, `track.js`, `puzzle.js`) are kept apart from drawing (`world.js`, `car.js`, `lens.js`).
+
+## Where things live now
+
+- `data.js` levels, areas, cars, gadgets, prices. `cups.js` the invitation cups. `talk.js` what rivals say.
+- `progress.js` records, stickers, rivals, ranks. `save.js` keeps progress and brings older saves up to date; it must never drop anything.
+- `puzzle.js` and `workbench.js` the match-three part building. `partart.js` the part pictures.

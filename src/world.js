@@ -49,7 +49,8 @@ export class World {
     this.seasonal = ['trees', 'tall', 'house-a', 'house-b', 'house-c', 'house-d', 'fountain'];
     const from = { trees: 'grass-trees', tall: 'grass-trees-tall', fountain: 'pavement-fountain' }; this.sources = {};
     for (const n of this.seasonal) { this.sources[n] = from[n] || n.replace('house', 'building-small'); p(n, M.kenney(this.sources[n]), solid, 70); }
-    p('palm', M.palmGeo(), solid, 70); p('lamp', M.lampGeo(), solid, 30);
+    p('palm', M.palmGeo(), solid, 70); for (const n of ['lolly', 'cane', 'mushroom', 'coral', 'castle', 'puff']) p(n, M.PROPS[n](), solid, 60);
+    p('flower', M.PROPS.flower(), solid, 70); p('fan', M.PROPS.fan(), solid, 60); p('bulb', M.PROPS.bulb(), new THREE.MeshBasicMaterial({ color: '#fff' }), 130); p('lamp', M.lampGeo(), solid, 30);
     streetCars().forEach((c, i) => p('car' + i, c.geo, c.mat, 8));
     p('coin', M.coinGeo(), new THREE.MeshLambertMaterial({ vertexColors: true, emissive: '#7a4a10', emissiveIntensity: 0.55 }), 60);
     p('can', M.fuelGeo(), solid, 6);
@@ -100,7 +101,7 @@ export class World {
     this.hemi.color.set(T.hemi[0]); this.hemi.groundColor.set(T.hemi[1]); this.hemi.intensity = T.hemi[2];
     this.sun.color.set(T.sun[0]); this.sun.intensity = T.sun[1]; this.archMat.color.set(T.edge);
     this.scene.fog = new THREE.Fog(T.sky[2], 70, 270);
-    this.particles.setAir(rain ? 'rain' : T.air);
+    this.particles.setAir(rain ? 'rain' : this.festive ? 'snow' : T.air);
   }
 
   /** The sky wraps all the way round, so the moon and skyline swing past as you turn. The menu backdrop is a flat picture. */
@@ -119,8 +120,13 @@ export class World {
         for (let i = 0; i <= 48; i++) x.lineTo(i / 48 * w, y - 55 + wave(i)); for (let i = 48; i >= 0; i--) x.lineTo(i / 48 * w, y + 42 + wave(i)); x.fill(); x.globalAlpha = 1;
       }
       if (T.moon) for (const mx of [w * 0.3]) { const my = h * 0.385, mr = 40, halo = x.createRadialGradient(mx, my, mr, mx, my, mr * 3.2); halo.addColorStop(0, T.moon + '66'); halo.addColorStop(1, T.moon + '00'); x.fillStyle = halo; x.fillRect(mx - 200, my - 200, 400, 400); x.fillStyle = T.moon; x.beginPath(); x.arc(mx, my, mr, 0, 7); x.fill(); }
+      // Soft clouds, two rows of hills, then the town.
+      if (!flat) {
+        for (let i = 0; i < 26; i++) { const cx = hash(i + 700) * w, cy = h * (0.33 + hash(i + 800) * 0.12), cw = 60 + hash(i + 900) * 130; for (let j = 0; j < 7; j++) { const px = cx + (j - 3) * cw * 0.24, r = cw * (0.32 - Math.abs(j - 3) * 0.06), py = cy - r * 0.3 * hash(i * 9 + j); for (const wrapX of [0, w, -w]) { const g2 = x.createRadialGradient(px + wrapX, py, 0, px + wrapX, py, r); g2.addColorStop(0, 'rgba(255,235,248,.2)'); g2.addColorStop(1, 'rgba(255,235,248,0)'); x.fillStyle = g2; x.fillRect(px + wrapX - r, py - r, r * 2, r * 2); } } }
+        for (let row = 0; row < 2; row++) { x.fillStyle = T.hill[row]; x.globalAlpha = row ? 0.75 : 0.5; x.beginPath(); x.moveTo(0, h * edge + 4); for (let i = 0; i <= 192; i++) { const a = i / 192 * Math.PI * 2; x.lineTo(i / 192 * w, h * edge - (row ? 26 : 58) - Math.sin(a * (row ? 11 : 7) + row) * (row ? 12 : 22) - Math.sin(a * (row ? 23 : 17)) * 9); } x.lineTo(w, h * edge + 4); x.fill(); }
+      }
       x.fillStyle = T.sky[1]; x.globalAlpha = 0.55;
-      for (let i = 0, px = 0; px < w; i++) { const bw = 20 + hash(i + 300) * 36, bh = (18 + hash(i + 400) * (city ? 110 : 42)) * k; x.fillRect(px, h * edge - bh, bw + 1, bh + 6); px += bw; }
+      if (flat || city) for (let i = 0, px = 0; px < w; i++) { const bw = 20 + hash(i + 300) * 36, bh = (18 + hash(i + 400) * (city ? 110 : 42)) * k; x.fillRect(px, h * edge - bh, bw + 1, bh + 6); px += bw; }
       x.globalAlpha = 1;
     });
     if (!flat) { sky.mapping = THREE.EquirectangularReflectionMapping; sky.generateMipmaps = false; sky.minFilter = THREE.LinearFilter; }
@@ -141,7 +147,7 @@ export class World {
     for (const [id, look] of Object.entries(looks)) { const c = buildCar(look); c.rotation.order = 'YXZ'; c.userData.beams.visible = false; this.scene.add(c); this.cars.set(id, c); }
   }
   startRace(race) {
-    this.setTheme(race.level.theme, race.level.rain); this.street.build(race.track, this.theme, race.level.rain); this.street.group.visible = true;
+    this.setTheme(race.level.theme, race.level.rain); this.street.build(race.track, this.theme, race.level.rain, this.festive); this.street.group.visible = true;
     this.view = race.me.travel; this.camera.fov = 60;
   }
 
@@ -158,7 +164,9 @@ export class World {
     for (const f of u.flames) { f.visible = c.boost > 0; f.scale.set(1, 1, 0.8 + Math.random() * 0.7); }
     this.shine(u);
   }
+  smoke(u) { return u.smoke === 'rainbow' ? '#' + new THREE.Color().setHSL((this.t * 0.6) % 1, 0.9, 0.72).getHexString() : u.smoke; }
   shine(u) {
+    if (u.party) for (const f of u.flames) for (const m of f.children) m.material.color.setHSL((this.t * 1.3) % 1, 1, 0.6).multiplyScalar(2.6);
     if (u.glow && u.rainbow) u.glow.material.color.setHSL((this.t * 0.25) % 1, 1, 0.6);
     if (u.siren && u.glow) u.glow.material.color.set(this.t % 0.36 < 0.18 ? '#ff1f3f' : '#2f6bff');
   }
@@ -170,7 +178,8 @@ export class World {
     // The camera sits behind the way you are travelling, not where the nose points, so drifts show off the side of the car.
     this.view += wrap(me.travel - me.slip * 0.35 - this.view) * Math.min(1, 7 * dt);
     const fx = -Math.sin(this.view), fz = -Math.cos(this.view), rush = me.boost > 0 ? 1 : 0, ground = T.height(me.x, me.z);
-    this.street.draw(me.x, me.z, this.view);
+    this.street.draw(me.x, me.z, this.view, this.t);
+    if (race.gone !== race.others.length) { race.gone = race.others.length; for (const [id, g] of this.cars) if (!race.others.some((c) => c.id === id)) g.visible = false; }
 
     this.animate(this.car, dt, me, T); this.car.visible = true; this.car.userData.beams.visible = true;
     for (const c of race.others) {
@@ -199,7 +208,7 @@ export class World {
     const bx = me.x + Math.sin(me.yaw) * 1.4, bz = me.z + Math.cos(me.yaw) * 1.4, side = Math.cos(me.yaw), sidez = -Math.sin(me.yaw);
     if (this.puff > 0.028 && dt > 0) {
       this.puff = 0;
-      if (me.drift > 0) for (const s of [-0.7, 0.7]) puff.emit(bx + side * s, ground + 0.45, bz + sidez * s, { color: '#ff9fd0', size: 1.15, spread: 0.8, up: 1.2, life: 0.8, alpha: 0.24 });
+      if (me.drift > 0) for (const s of [-0.7, 0.7]) puff.emit(bx + side * s, ground + 0.45, bz + sidez * s, { color: this.smoke(this.car.userData), size: 1.15, spread: 0.8, up: 1.2, life: 0.8, alpha: 0.24 });
       if (rush) puff.emit(bx, ground + 0.6, bz, { color: Math.random() < 0.5 ? '#8ff0ff' : '#ff9fd6', size: 0.6, kind: 2, spread: 1.6, up: 1.5, life: 0.45 });
     }
     puff.update(dt, this.t, me.x + fx * 14, ground, me.z + fz * 14);
@@ -219,7 +228,8 @@ export class World {
     for (const p of Object.values(this.pools)) p.flush();
     for (const c of this.cars.values()) c.visible = false;
     const car = this.car, u = car.userData; car.visible = true; car.position.set(0, 0, 0); car.rotation.set(0, 0, 0); u.shell.rotation.set(0, 0, 0); u.beams.visible = false;
-    for (const f of u.flames) f.visible = false; u.wheels[0].rotation.y = u.wheels[1].rotation.y = 0; this.shine(u);
+    for (const f of u.flames) f.visible = this.demo === 'flame'; if (this.demo === 'smoke' && Math.random() < 0.6) for (const s of [-0.6, 0.6]) this.particles.emit(s, 0.3, 1.5, { color: this.smoke(u), size: 0.7, spread: 0.5, up: 1, life: 1, alpha: 0.4 });
+    u.wheels[0].rotation.y = u.wheels[1].rotation.y = 0; this.shine(u);
     this.particles.update(dt, this.t, 0, 0, 0);
     const cam = this.camera, a = this.t * 0.35 + 2.7, d = this.tall ? 11 : 7.6;
     cam.fov = 40; cam.up.set(0, 1, 0); cam.position.set(Math.sin(a) * d, 2.3, Math.cos(a) * d); cam.lookAt(0, 0.55, 0);

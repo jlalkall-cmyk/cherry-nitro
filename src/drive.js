@@ -2,6 +2,7 @@
 import { Race, carStats } from './race.js';
 import { save, keep, carLook } from './save.js';
 import { RACERS } from './data.js';
+import { HEY } from './talk.js';
 import { icon, face } from './art.js';
 import { sfx, engineSound, setSong } from './audio.js';
 
@@ -24,26 +25,26 @@ const TIPS = [
 const nth = (n) => n + (['th', 'st', 'nd', 'rd'][n] || 'th');
 
 export class Drive {
-  constructor(hud, world, level, { tyres, track, seed, ease, onEnd, onQuit }) {
+  constructor(hud, world, level, { tyres, track, seed, ease, rig, onEnd, onQuit }) {
     Object.assign(this, { hud, world, level, onEnd, onQuit, paused: false, left: 0, count: 3.2, over: 0, tipOn: 0, squeal: 0 });
-    const race = this.race = new Race(level, { tyres, pet: save.pet, seed, ease, stats: carStats(save), track });
+    const race = this.race = new Race(level, { tyres, pet: save.pet, seed, ease, gadgets: rig ? [] : save.wearing, stats: rig ? rig.stats : carStats(save), track });
     const looks = {};
     for (const c of race.others) { const r = RACERS[c.id]; looks[c.id] = { car: r.car, name: r.name.toUpperCase(), topper: '', spoiler: '', ...r.look }; }
-    world.setCar(carLook()); world.setRacers(looks); world.startRace(race); setSong(level.theme);
-    const chase = level.kind === 'chase', map = race.track.map(100); this.map = map;
+    world.setCar(carLook(rig ? { car: rig.car } : {})); world.setRacers(looks); world.startRace(race); setSong(level.theme);
+    const chase = level.kind === 'chase', drift = level.kind === 'drift', knock = level.kind === 'knockout', map = race.track.map(100); this.map = map;
     const dots = race.others.map((c) => `<circle data-id="${c.id}" r="4.2" fill="${RACERS[c.id].look.glow}"/>`).join('');
     hud.innerHTML = `<div class="hud ${level.kind}">
       <div class="top"><button class="round" data-h="pause" aria-label="Pause">${icon.pause}</button>
-        ${chase ? '' : `<div class="place"><b>1st</b><small>of ${race.others.length + 1}</small></div>`}<div class="laps"></div><span class="grow"></span><span class="pill coins">${icon.coin}<b>0</b></span></div>
+        ${drift ? '<div class="points"><b>0</b><span class="stars"></span></div>' : chase ? '' : `<div class="place"><b>1st</b><small>of ${race.others.length + 1}</small></div>`}<div class="laps"></div><span class="grow"></span><span class="pill coins">${icon.coin}<b>0</b></span></div>
       <svg class="mini" viewBox="0 0 100 100" aria-hidden="true"><path class="under" d="${map.path}"/><path d="${map.path}"/>${dots}<circle class="you" r="5.4"/></svg>
       ${chase ? `<div class="gap">${face('waffles')}<div><i></i></div><b></b></div>` : ''}
-      <div class="rush"></div><div class="flash"></div><div class="shouts" aria-live="polite"></div><div class="tipline"></div><div class="count"></div>
+      ${knock ? '<div class="cut"></div>' : ''}<div class="talk"></div><div class="rush"></div><div class="flash"></div><div class="shouts" aria-live="polite"></div><div class="tipline"></div><div class="count"></div>
       <div class="wheel"><i></i></div>
       <div class="dial"><svg viewBox="0 0 120 120" aria-hidden="true"><defs><linearGradient id="rev"><stop stop-color="#38e0ff"/><stop offset=".55" stop-color="#ff4fa3"/><stop offset="1" stop-color="#ff2f5e"/></linearGradient></defs><circle class="face-plate" cx="60" cy="60" r="57"/><path class="rail" pathLength="100" d="M27 95A48 48 0 1 1 93 95"/><path class="rev" pathLength="100" d="M27 95A48 48 0 1 1 93 95"/></svg><b class="kmh">0</b><small>km/h</small><i class="gear">1</i></div>
-      <button class="drift" aria-label="Drift">Drift</button>
+      <button class="driftpad" aria-label="Drift">Drift</button>
       <button class="nitro" aria-label="Nitro">${icon.bolt}<span><i></i><i></i><i></i></span></button></div>`;
     const $ = (s) => hud.querySelector(s);
-    this.el = { coins: $('.coins b'), place: $('.place b'), laps: $('.laps'), gap: $('.gap i'), gapBox: $('.gap'), gapText: $('.gap b'), rush: $('.rush'), flash: $('.flash'), shouts: $('.shouts'), tip: $('.tipline'), count: $('.count'), speed: $('.kmh'), rev: $('.rev'), gear: $('.gear'), nitro: $('.nitro'), drift: $('.drift'), wheel: $('.wheel'), knob: $('.wheel i'), you: $('.you'), dots: race.others.map((c) => [c, $(`circle[data-id=${c.id}]`)]), cells: [...hud.querySelectorAll('.nitro i')] };
+    this.el = { points: $('.points b'), marks: $('.points .stars'), cut: $('.cut'), of: $('.place small'), talk: $('.talk'), coins: $('.coins b'), place: $('.place b'), laps: $('.laps'), gap: $('.gap i'), gapBox: $('.gap'), gapText: $('.gap b'), rush: $('.rush'), flash: $('.flash'), shouts: $('.shouts'), tip: $('.tipline'), count: $('.count'), speed: $('.kmh'), rev: $('.rev'), gear: $('.gear'), nitro: $('.nitro'), drift: $('.driftpad'), wheel: $('.wheel'), knob: $('.wheel i'), you: $('.you'), dots: race.others.map((c) => [c, $(`circle[data-id=${c.id}]`)]), cells: [...hud.querySelectorAll('.nitro i')] };
     this.shown = {};
     this.bind();
   }
@@ -107,7 +108,13 @@ export class Drive {
 
   react(e) {
     const race = this.race, me = race.me, w = this.world;
-    if (e.type === 'done') { const win = e.result === 'win'; sfx(win ? 'win' : 'lose'); this.shout(e.result === 'caught' ? 'Waffles got you!' : this.level.kind === 'chase' ? 'Got away!' : win && race.place === 1 ? 'You won!' : nth(race.place) + ' place', 'huge'); return; }
+    if (e.type === 'out') {
+      const car = w.cars.get(e.id); if (car) car.visible = false;
+      this.el.dots = this.el.dots.filter(([c, dot]) => c.id !== e.id || (dot.remove(), false)); this.el.of.textContent = 'of ' + (race.others.length + 1);
+      this.shout(RACERS[e.id].name + ' is out!', 'smash'); sfx('smash'); return;
+    }
+    if (e.type === 'pass' && race.time > (this.quiet || 0)) { this.quiet = race.time + 9; this.el.talk.innerHTML = face(RACERS[e.id].kind) + '<span>' + pick(HEY) + '</span>'; this.el.talk.className = 'talk'; void this.el.talk.offsetWidth; this.el.talk.className = 'talk on'; }
+    if (e.type === 'done') { const win = e.result === 'win'; sfx(win ? 'win' : 'lose'); this.shout(e.result === 'caught' ? 'Waffles got you!' : e.result === 'out' ? 'Knocked out!' : this.level.kind === 'drift' ? Math.round(race.score * 10) + ' points' : this.level.kind === 'chase' ? 'Got away!' : win && race.place === 1 ? 'You won!' : nth(race.place) + ' place', 'huge'); return; }
     if (SOUND[e.type]) sfx(SOUND[e.type]);
     if (BURST[e.type]) w.particles.emit(me.x + (e.side ? Math.cos(me.h) * e.side : 0), race.track.height(me.x, me.z) + 0.9, me.z - (e.side ? Math.sin(me.h) * e.side : 0), BURST[e.type]);
     if (SAY[e.type]) this.shout(SAY[e.type](e), e.type);
@@ -123,6 +130,8 @@ export class Drive {
   dash() {
     const { race, el } = this, me = race.me;
     if (el.place) this.set('p', race.place, (v) => { el.place.textContent = nth(v); el.place.parentNode.classList.toggle('first', v === 1); });
+    if (el.points) { const pts = Math.round(race.score * 10); this.set('pt', pts, (v) => (el.points.textContent = v)); this.set('mk', race.targets.filter((t) => pts >= t).length, (v) => (el.marks.innerHTML = race.targets.map((t, i) => `<i class="${i < v ? 'on' : ''}">${icon.star}</i>`).join('') + (v < 3 ? ` next at ${race.targets[v]}` : ''))); }
+    if (el.cut) this.set('cu', race.others.length > 1 ? Math.max(0, Math.ceil((race.outIn ?? 999) / 25) * 25) : -1, (v) => { el.cut.textContent = v < 0 ? 'Final two!' : `Last place out in ${v} m`; el.cut.classList.toggle('hot', v >= 0 && v < 130); });
     this.set('l', Math.min(race.laps, Math.max(1, Math.floor(me.s / race.track.length) + 1)), (v) => (el.laps.textContent = race.laps > 1 ? `Lap ${v}/${race.laps}` : ''));
     if (race.laps === 1) this.set('m', Math.max(0, Math.ceil((race.goal - me.s) / 50) * 50), (v) => (el.laps.textContent = v + ' m to go'));
     if (el.gap) { this.set('g', Math.round(race.bust * 50), (v) => (el.gap.style.width = v * 2 + '%')); this.set('gt', Math.max(0, Math.round(race.gap ?? 36)), (v) => { el.gapText.textContent = v + ' m'; el.gapBox.classList.toggle('near', v < 9); }); }

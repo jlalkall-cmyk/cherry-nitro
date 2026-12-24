@@ -70,11 +70,12 @@ function attempt(rand, { length, twist, half }) {
 }
 
 export class Track {
-  constructor({ seed, length = 1300, twist = 0.5, half = 8.5, hills = 5, pick = null }) {
+  constructor({ seed, length = 1300, twist = 0.5, half = 8.5, hills = 5, pick = null, mirror = false }) {
     // Most random loops are no good. pick is the one that worked, found ahead of time by tools/bake-tracks.js.
     let line = null, rand;
     for (let i = pick ?? 0; !line && i < 6000; i++) { rand = rng(seed * 7919 + i * 101 + 13); line = attempt(rand, { length: length * 1.1, twist: twist * (i > 2500 ? 0.75 : 1), half }); if (line) this.pick = i; }
     if (!line) throw new Error('no track for seed ' + seed);
+    if (mirror) line = line.map((p) => [-p[0], p[1]]);
     Object.assign(this, { half, line, n: line.length, hills, phase: [rand() * 6, rand() * 6, rand() * 6] });
     this.length = 0;
     line.forEach((p, i) => { const q = line[(i + 1) % this.n]; this.length += Math.hypot(q[0] - p[0], q[1] - p[1]); });

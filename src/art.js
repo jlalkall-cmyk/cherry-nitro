@@ -23,9 +23,25 @@ export const icon = {
   check: svg(p('M4 12.500l5.500 5.500L20 6.500', line)),
   brush: svg(p('M20.500 3.500c1.300 1.300-4 8.500-7.500 11l-3.500-3.500c2.500-3.500 9.700-8.800 11-7.500zM8 12.500l3.500 3.500c0 4-4 5.500-9 5 2-1.500 1.500-3 2-5 .5-2 2-3.300 3.500-3.500z')),
 };
-icon.race = icon.boss = icon.flag; icon.sprint = icon.bolt; icon.chase = icon.siren; icon.garage = icon.wrench;
+Object.assign(icon, {
+  home: svg(p('M12 2.500L1.500 12H5v9.500h5.500V15h3v6.500H19V12h3.500z')),
+  map: svg(p('M12 22s-7.500-7.300-7.500-12.500a7.500 7.500 0 0 1 15 0C19.500 14.700 12 22 12 22zm0-9.500a3 3 0 1 0 0-6 3 3 0 0 0 0 6z', 'fill="currentColor" fill-rule="evenodd"')),
+  trophy: svg(p('M7 2h10v2h4v3a5 5 0 0 1-4.600 5A6 6 0 0 1 13.500 14.800V18H17v4H7v-4h3.500v-3.200A6 6 0 0 1 7.600 12 5 5 0 0 1 3 7V4h4zm0 4H5v1a3 3 0 0 0 2 2.800zm10 0v3.800A3 3 0 0 0 19 7V6z', 'fill="currentColor" fill-rule="evenodd"')),
+  gift: svg(p('M3 8h8V5.800C7 7 5.500 5.500 6 3.800 6.700 1.500 10.500 2 12 5c1.500-3 5.300-3.500 6-1.200.5 1.700-1 3.200-5 2V8h8v4h-8v10h-2V12H3zM4.500 13.500H9.500V22h-5zM14.500 13.500h5V22h-5z')),
+  car: svg(p('M5 11l2-5.500A2.200 2.200 0 0 1 9 4h6a2.200 2.200 0 0 1 2 1.500L19 11a3 3 0 0 1 2 2.800V20h-4v-2H7v2H3v-6.200A3 3 0 0 1 5 11zm2.300-.5h9.400L15.200 6H8.800zM6.500 16a1.500 1.500 0 1 0 0-3 1.500 1.500 0 0 0 0 3zm11 0a1.500 1.500 0 1 0 0-3 1.500 1.500 0 0 0 0 3z', 'fill="currentColor" fill-rule="evenodd"')),
+  crown: svg(p('M2 6.500l5.500 4L12 3l4.500 7.500 5.500-4L20 19H4zM4 20.500h16V22H4z')),
+  drift: svg(p('M3 20C4 11 9 8 20 7M15 2.500l5.500 4.500-5 5M3 13c1-4 3-6 6-7.500', line)),
+  undo: svg(p('M8 4L3.500 8.500 8 13M4 8.500h10a5.500 5.500 0 0 1 0 11H8', line)),
+  arrow: svg(p('M4 12h15M13 5.500l6.500 6.500-6.500 6.500', line)),
+});
+icon.race = icon.boss = icon.flag; icon.sprint = icon.bolt; icon.knockout = icon.heart; icon.chase = icon.siren; icon.garage = icon.wrench;
 
 const FACE = {
+  hamster: { fur: '#f7b56b', ear: 'round', earFur: '#e08f4a', muzzle: '#fff8ee', extra: '<ellipse cx="24" cy="70" rx="15" ry="14" fill="#fff3e2"/><ellipse cx="76" cy="70" rx="15" ry="14" fill="#fff3e2"/>' },
+  koala: { fur: '#b3bad6', ear: 'round', earFur: '#8f98bd', muzzle: '#d9deef', extra: '<ellipse cx="50" cy="62" rx="8" ry="10" fill="#40395f"/>' },
+  deer: { fur: '#c98a5a', ear: 'point', inner: '#ffd3c0', muzzle: '#fff1e2', extra: '<path d="M34 25q-10-10-7-24M29 13l-10-4M66 25q10-10 7-24M71 13l10-4" fill="none" stroke="#8a5a3a" stroke-width="5" stroke-linecap="round"/><circle cx="40" cy="36" r="3.500" fill="#ffe9d0"/><circle cx="60" cy="36" r="3.500" fill="#ffe9d0"/><circle cx="50" cy="31" r="3.500" fill="#ffe9d0"/>' },
+  otter: { fur: '#8d6a5b', ear: 'round', earFur: '#6f5145', muzzle: '#f3dfcf', extra: '<ellipse cx="50" cy="70" rx="29" ry="20" fill="#d9b9a2"/>' },
+  unicorn: { fur: '#fff', ear: 'point', inner: '#ffc4e3', muzzle: '#ffe6f3', extra: '<path d="M43 27L50-8l7 35z" fill="#ffd45e"/><path d="M45 17l9-4M44 24l12-5" stroke="#e8920c" stroke-width="2.500"/><path d="M24 34q8-14 26-10-10 4-12 14z" fill="#c79bff"/><path d="M52 24q18-2 24 11-12-6-20 0z" fill="#8ff0ff"/>' },
   cat: { fur: '#ffd9a8', ear: 'point', inner: '#ff9dba', muzzle: '#fff6ec', extra: '<path d="M42 22l3 12M50 19v14M58 22l-3 12" stroke="#f0a860" stroke-width="5" stroke-linecap="round"/>' },
   dog: { fur: '#f5a95c', ear: 'point', inner: '#ffd9c0', muzzle: '#fff8f0', extra: '<path d="M50 24c-6 10-7 20-7 30h14c0-10-1-20-7-30z" fill="#fff8f0"/>' },
   bunny: { fur: '#fff', ear: 'long', inner: '#ffb3cf', muzzle: '#fff' },

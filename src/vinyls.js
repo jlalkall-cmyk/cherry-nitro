@@ -17,7 +17,17 @@ const butterfly = (x, px, py, s, a, c, edge) => {
   x.fillStyle = edge; x.beginPath(); x.ellipse(0, 0, s * 0.09, s * 0.55, 0, 0, 7); x.fill(); x.restore();
 };
 
+const star = (x, px, py, s, a, c) => { x.save(); x.translate(px, py); x.rotate(a); x.fillStyle = c; x.beginPath(); for (let i = 0; i < 10; i++) { const r = i % 2 ? s * 0.45 : s, t = i * Math.PI / 5; x.lineTo(Math.sin(t) * r, -Math.cos(t) * r); } x.fill(); x.restore(); };
 const ART = {
+  stars(x) { let seed = 9; const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647; for (let i = 0; i < 60; i++) { const u = Math.pow(r(), 0.55); star(x, 40 + u * 960, 16 + r() * 226, 5 + u * 22 * (0.4 + r() * 0.7), r() * 6, ['#ffffff', '#ffe45e', '#8ff0ff'][i % 3]); } },
+  cherries(x, side) {
+    for (const [px, py, s] of [[930, 120, 30], [800, 70, 22], [780, 190, 25], [640, 120, 22], [510, 190, 18], [490, 70, 16], [370, 130, 14], [260, 80, 11], [240, 185, 11]]) {
+      const y = side ? py : 256 - py; x.strokeStyle = '#2f7d4a'; x.lineWidth = s * 0.2; x.lineCap = 'round'; x.beginPath(); x.moveTo(px - s * 0.8, y); x.quadraticCurveTo(px - s * 0.4, y - s, px + s * 0.3, y - s * 1.5); x.lineTo(px + s * 0.9, y + s * 0.2); x.stroke();
+      for (const [ox, oy] of [[-0.8, 0.3], [0.9, 0.5]]) { x.fillStyle = '#d4103f'; x.beginPath(); x.arc(px + ox * s, y + oy * s, s * 0.72, 0, 7); x.fill(); x.fillStyle = '#ffd0dc'; x.beginPath(); x.arc(px + ox * s - s * 0.22, y + oy * s - s * 0.24, s * 0.17, 0, 7); x.fill(); }
+      x.fillStyle = '#4bc06d'; x.beginPath(); x.ellipse(px + s * 0.85, y - s * 1.45, s * 0.55, s * 0.26, 0.4, 0, 7); x.fill();
+    }
+  },
+  candy(x) { x.save(); x.transform(1, 0, -0.6, 1, 0, 0); for (let i = 0; i < 14; i++) { x.fillStyle = i % 2 ? '#ffffff' : '#ff2f7e'; x.globalAlpha = Math.min(1, 0.1 + i / 8); x.fillRect(260 + i * 68, 0, i % 2 ? 24 : 34, 256); } x.restore(); },
   hearts(x, side) {
     let seed = 5; const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
     for (let i = 0; i < 46; i++) { const u = Math.pow(r(), 0.6), s = 7 + u * 25 * (0.5 + r() * 0.6); x.fillStyle = ['#ffffff', '#ff2f7e', '#ffc2da'][i % 3]; x.globalAlpha = 0.95; heart(x, 60 + u * 930, 30 + r() * 200, side ? s : s * 0.8, side ? (r() - 0.5) * 0.7 : Math.PI / 2 + (r() - 0.5) * 0.6); }

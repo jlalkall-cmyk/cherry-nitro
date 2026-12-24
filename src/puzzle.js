@@ -1,131 +1,81 @@
-// The garage puzzle: take free parts off the pile and fill toolboxes of three.
+// Building a part: tap loose pieces onto the tray. Three the same snap together and go into the part.
 import { rng } from './rng.js';
 
 export const PIECES = ['gear', 'bolt', 'spring', 'piston', 'plug', 'wheel', 'nut', 'battery'];
-const BOX = 3, OPEN = 2;
+export const SET = 3;
 
-function layout(count, rand) {
+// Every pile is a tidy picture, the same on both sides. X marks a piece on the bottom layer.
+const PILES = {
+  heart: ['XX..XX', 'XXXXXX', 'XXXXXX', '.XXXX.', '..XX..'],
+  bow: ['XX..XX', 'XXXXXX', 'XXXXXX', 'XXXXXX', 'XX..XX'],
+  diamond: ['.XXXX.', 'XXXXXX', 'XXXXXX', '.XXXX.', '..XX..'],
+  crown: ['X.XX.X', 'XXXXXX', 'XXXXXX', 'XXXXXX'],
+  flower: ['.XXXX.', 'XXXXXX', 'XX..XX', 'XXXXXX', '.XXXX.'],
+};
+export const PILE_NAMES = Object.keys(PILES);
+
+export function layout(name, count) {
+  const mask = PILES[name], on = (x, y) => mask[y]?.[x] === 'X', top = (5 - mask.length) / 2;
+  const even = [], odd = [];
+  for (let y = 0; y < mask.length; y++) for (let x = 0; x < 3; x++) if (on(x, y)) even.push([[x, y], [5 - x, y]]);
+  for (let y = 0; y < mask.length - 1; y++) for (let x = 0; x < 3; x++) if (on(x, y) && on(x + 1, y) && on(x, y + 1) && on(x + 1, y + 1)) odd.push(x === 2 ? [[2.5, y + 0.5]] : [[x + 0.5, y + 0.5], [4.5 - x, y + 0.5]]);
+  const middle = (g) => Math.hypot(g[0][0] - 2.5, g[0][1] - (mask.length - 1) / 2);
   const cells = [];
-  for (let layer = 0; cells.length < count; layer++) {
-    const odd = layer % 2, side = odd ? 4 : 5;
-    const spots = [];
-    for (let y = 0; y < side; y++) for (let x = 0; x < side; x++) {
-      const sx = x + odd / 2, sy = y + odd / 2;
-      spots.push({ x: sx, y: sy, layer, rank: Math.hypot(sx - 2, sy - 2) + rand() * 1.8 });
-    }
-    spots.sort((a, b) => a.rank - b.rank);
-    const want = Math.max(5, Math.round(count * 0.19));
-    cells.push(...spots.slice(0, Math.min(want, count - cells.length)));
+  for (let layer = 0; cells.length < count && layer < 12; layer++) {
+    const groups = [...(layer % 2 ? odd : even)].sort((a, b) => middle(a) - middle(b));
+    const room = layer === 0 ? 99 : layer === 1 ? 14 : 8; let used = 0;
+    for (const g of groups) if (g.length <= count - cells.length && used + g.length <= room) { used += g.length; for (const [x, y] of g) cells.push({ x, y: y + top, layer }); }
   }
-  return cells.map(({ x, y, layer }, id) => ({ x, y, layer, id }));
+  return cells.map((c, id) => ({ ...c, id }));
 }
-
-const covers = (top, low) => top.layer > low.layer && Math.abs(top.x - low.x) < 0.95 && Math.abs(top.y - low.y) < 0.95;
+const covers = (a, b) => a.layer > b.layer && Math.abs(a.x - b.x) < 0.95 && Math.abs(a.y - b.y) < 0.95;
 const pick = (list, rand) => list[Math.floor(rand() * list.length)];
 
-/** Part types are handed out along a real winning run, so every puzzle can be solved. */
-export function makePuzzle({ types, boxes, slots, hold }, seed) {
-  for (let attempt = 0; attempt < 200; attempt++) {
-    const rand = rng(seed * 311 + attempt + 1);
-    const pieces = layout(boxes * BOX, rand);
-    const order = [];
-    for (let i = 0; i < boxes; i++) order.push(pick(PIECES.slice(0, types).filter((t) => t !== order[i - 1]), rand));
-    const need = order.map(() => BOX), left = new Set(pieces), solution = [];
-    while (left.size) {
-      const open = [];
-      for (let i = 0; i < boxes && open.length < OPEN; i++) if (need[i] > 0) open.push(i);
-      const last = open[open.length - 1], seen = new Set(open.map((i) => order[i])), later = [];
-      let held = 0;
-      for (let i = last + 1; i < boxes; i++) {
-        held += BOX - need[i];
-        // Never fill a later box completely from the pile, and never confuse it with an open one.
-        if (i < last + 4 && need[i] > 1 && !seen.has(order[i])) later.push(i);
-        seen.add(order[i]);
-      }
-      const box = later.length && held < hold && rand() < 0.5 ? pick(later, rand) : pick(open, rand);
-      const all = [...left];
-      const p = pick(all.filter((low) => !all.some((top) => covers(top, low))), rand);
-      p.type = order[box]; need[box]--; left.delete(p); solution.push(p.id);
-    }
-    const test = new Puzzle({ pieces, order, slots });
-    if (solution.every((id) => test.take(id)) && test.won && test.grade === 3) return { pieces, order, slots, solution };
+/** Kinds are dealt out along a real winning run, so every pile can be finished. */
+export function makeBuild({ sets, types, slots }, seed) {
+  const rand = rng(seed * 311 + 7), pile = PILE_NAMES[seed % PILE_NAMES.length], pieces = layout(pile, sets * SET);
+  if (pieces.length !== sets * SET) throw new Error('pile does not fit');
+  const kinds = Array.from({ length: sets }, (_, i) => PIECES[i % types]);
+  for (let i = kinds.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [kinds[i], kinds[j]] = [kinds[j], kinds[i]]; }
+  const left = new Set(pieces), open = [], solution = [];
+  while (left.size) {
+    while (open.length < 2 && kinds.length) { const k = kinds.findIndex((t) => !open.some((o) => o.type === t)); open.push({ type: kinds.splice(Math.max(0, k), 1)[0], need: SET }); }
+    const all = [...left], free = all.filter((p) => !all.some((q) => covers(q, p))), o = rand() < 0.68 ? open[0] : pick(open, rand), p = pick(free, rand);
+    p.type = o.type; left.delete(p); solution.push(p.id);
+    if (--o.need === 0) open.splice(open.indexOf(o), 1);
   }
-  throw new Error('no puzzle found');
+  return { pieces, slots, solution, pile };
 }
 
-export class Puzzle {
-  constructor({ pieces, order, slots }) {
-    this.pieces = new Map(pieces.map((p) => [p.id, p]));
-    this.order = order.map((type) => ({ type, got: 0 }));
-    this.slots = slots; this.held = []; this.peak = 0; this.boxesDone = 0; this.boxes = order.length;
-    this.open = this.order.splice(0, OPEN);
-    this.won = false; this.lost = false; this.events = [];
+export class Build {
+  constructor({ pieces, slots }) {
+    this.pieces = new Map(pieces.map((p) => [p.id, { ...p }])); this.slots = slots; this.tray = []; this.events = [];
+    this.need = {}; for (const p of pieces) this.need[p.type] = (this.need[p.type] || 0) + 1 / SET;
+    this.sets = pieces.length / SET; this.done = 0; this.peak = 0; this.last = null; this.won = this.lost = false;
   }
-
-  isFree(id) {
-    const p = this.pieces.get(id);
-    if (!p) return false;
-    for (const q of this.pieces.values()) if (covers(q, p)) return false;
-    return true;
-  }
-
+  isFree(id) { const p = this.pieces.get(id); return !!p && ![...this.pieces.values()].some((q) => covers(q, p)); }
   take(id) {
     if (this.won || this.lost || !this.isFree(id)) return false;
-    const p = this.pieces.get(id);
-    const box = this.open.findIndex((b) => b && b.type === p.type);
-    if (box < 0 && this.held.length >= this.slots) return false;
-    this.pieces.delete(id);
-    if (box >= 0) this.fill(box, p);
-    else {
-      this.held.push(p); this.peak = Math.max(this.peak, this.held.length);
-      this.events.push({ type: 'hold', piece: p });
-    }
-    this.check();
-    return true;
+    const p = this.pieces.get(id); this.pieces.delete(id); this.drop(p); this.last = this.tray.includes(p) ? p : null;
+    this.check(); return true;
   }
-
-  fill(i, p) {
-    const box = this.open[i];
-    this.events.push({ type: 'fill', piece: p, box: i, at: box.got });
-    if (++box.got < BOX) return;
-    this.boxesDone++;
-    this.open[i] = this.order.shift() || null;
-    this.events.push({ type: 'boxDone', box: i });
-    this.settle();
+  /** Same kinds sit side by side on the tray. */
+  drop(p) {
+    let at = this.tray.length; this.tray.forEach((q, i) => { if (q.type === p.type) at = i + 1; });
+    this.tray.splice(at, 0, p); this.events.push({ type: 'tray', piece: p, at });
+    if (this.tray.filter((q) => q.type === p.type).length < SET) { this.peak = Math.max(this.peak, this.tray.length); return; }
+    this.tray = this.tray.filter((q) => q.type !== p.type); this.need[p.type]--; this.done++; this.events.push({ type: 'join', kind: p.type });
   }
-
-  /** Parts waiting in the slots jump into a box as soon as one wants them. */
-  settle() {
-    for (let k = 0; k < this.held.length; k++) {
-      const i = this.open.findIndex((b) => b && b.type === this.held[k].type);
-      if (i >= 0) return this.fill(i, this.held.splice(k, 1)[0]), this.settle();
-    }
-  }
-
-  /** Helper: finish the first open box with parts from anywhere in the pile. */
+  undo() { const p = this.last; if (!p || this.won || !this.tray.includes(p)) return null; this.tray.splice(this.tray.indexOf(p), 1); this.pieces.set(p.id, p); this.last = null; this.lost = false; return p; }
+  /** Helper: finish the set that is furthest along, with pieces from anywhere in the pile. */
   magnet() {
-    const i = this.open.findIndex(Boolean);
-    if (this.won || i < 0) return false;
-    const box = this.open[i];
-    for (let n = BOX - box.got; n > 0; n--) {
-      const p = [...this.pieces.values()].filter((q) => q.type === box.type).sort((a, b) => b.layer - a.layer)[0];
-      this.pieces.delete(p.id);
-      this.fill(i, p);
-    }
-    this.lost = false;
-    this.check();
-    return true;
+    if (this.won) return false;
+    const have = (t) => this.tray.filter((p) => p.type === t).length, type = Object.keys(this.need).filter((t) => this.need[t] > 0).sort((a, b) => have(b) - have(a))[0];
+    for (let n = SET - have(type); n > 0; n--) { const p = [...this.pieces.values()].filter((q) => q.type === type).sort((a, b) => b.layer - a.layer)[0]; this.pieces.delete(p.id); this.drop(p); }
+    this.last = null; this.lost = false; this.check(); return true;
   }
-
   addSlot() { this.slots++; this.lost = false; }
-
-  check() {
-    this.won = this.open.every((b) => !b);
-    if (this.won || this.held.length < this.slots) return;
-    const want = this.open.filter(Boolean).map((b) => b.type);
-    this.lost = ![...this.pieces.values()].some((p) => want.includes(p.type) && this.isFree(p.id));
-  }
-
-  /** 3 gold, 2 silver, 1 bronze: how few holding slots you leaned on. */
-  get grade() { return this.peak <= 2 ? 3 : this.peak === 3 ? 2 : 1; }
+  check() { this.won = this.pieces.size === 0 && !this.tray.length; this.lost = !this.won && this.tray.length >= this.slots; }
+  /** Tidy work: never more than five pieces waiting. */
+  get neat() { return this.peak <= 5; }
 }

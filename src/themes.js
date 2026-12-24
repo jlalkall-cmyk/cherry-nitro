@@ -24,4 +24,28 @@ export const THEMES = {
     hemi: ['#a9c2ff', '#3c4a82', 1.25], sun: ['#c8d8ff', 1.1], air: 'snow', moon: '#d3e6f5', stars: 110, aurora: true,
     near: [['tall', 5], ['trees', 3], ['house-d', 2], ['house-a', 1]], far: [['tall', 4]],
   },
+  candy: {
+    sky: ['#4a2a86', '#c65bb4', '#ffc2d4'], ground: '#f29cc0', leaf: '#8be3c9', lawn: '#f7b0cf', road: '#3a2347', edge: '#7ff5dc', line: '#fff3fa',
+    hemi: ['#ffd9f0', '#b0609c', 2], sun: ['#ffd0e0', 1.6], air: 'spark', moon: '#fff3d0', stars: 40, hill: ['#e57bb0', '#b85aa8'], bloom: ['#ffffff', '#ffe45e', '#7ff5dc'],
+    near: [['lolly', 6], ['cane', 4], ['house-a', 2], ['house-d', 2], ['trees', 2]], far: [['lolly', 3], ['tall', 2], ['house-c', 1]],
+  },
+  fairy: {
+    sky: ['#06152f', '#16506a', '#7a5cc0'], ground: '#1d4a4c', leaf: '#2fae9a', lawn: '#22585a', road: '#141d33', edge: '#9dff9a', line: '#e4ffe9',
+    hemi: ['#9fe8e0', '#2f3f78', 1.7], sun: ['#c8b8ff', 1.3], air: 'firefly', moon: '#e9fff0', stars: 90, hill: ['#1f5f6a', '#123a52'], bloom: ['#ff9fe0', '#9dff9a', '#8ff0ff'],
+    near: [['tall', 6], ['mushroom', 5], ['trees', 4], ['house-b', 1]], far: [['tall', 5], ['mushroom', 1]],
+  },
+  cove: {
+    sky: ['#0c2458', '#1c8aa8', '#ffb3a6'], ground: '#e0b592', leaf: '#35c0a0', lawn: '#e0b592', road: '#17283f', edge: '#38f0e0', line: '#fff6e0',
+    hemi: ['#c0f4ff', '#6a6a9c', 1.8], sun: ['#ffc8a8', 1.7], air: 'bubble', moon: '#fff2dc', stars: 50, hill: ['#1f8fa6', '#176a8c'], bloom: ['#ff8fa8', '#ffffff', '#ffd45e'],
+    near: [['palm', 6], ['coral', 5], ['house-a', 1], ['house-d', 2], ['sign', 1]], far: [['palm', 3], ['house-c', 1]],
+  },
+  cloud: {
+    sky: ['#38307f', '#a27be0', '#ffcfd8'], ground: '#cfc0f2', leaf: '#ffc6e2', lawn: '#dccff8', road: '#33295c', edge: '#ffd45e', line: '#ffffff',
+    hemi: ['#f0e0ff', '#8a7ac8', 1.7], sun: ['#ffe0ea', 1.5], air: 'spark', moon: '#fffbe0', stars: 80, hill: ['#e4d6ff', '#b9a2ea'], bloom: ['#ffffff', '#ff9fd0', '#ffe45e'],
+    near: [['castle', 4], ['puff', 5], ['trees', 4], ['fountain', 1]], far: [['castle', 2], ['puff', 4]],
+  },
 };
+Object.assign(THEMES.blossom, { hill: ['#a8528f', '#6a3580'], bloom: ['#ffd3e4', '#ff94bd', '#ffffff'] });
+Object.assign(THEMES.neon, { hill: ['#4a2478', '#2c1858'], bloom: ['#ff5cb0', '#35e4ff', '#a06bff'] });
+Object.assign(THEMES.bay, { hill: ['#b85a7a', '#7d3f78'], bloom: ['#ffd45e', '#ff8f6a', '#fff1d0'] });
+Object.assign(THEMES.star, { hill: ['#a9c4ea', '#6a8cc8'], bloom: ['#ffffff', '#c8e6ff', '#9fd0ff'] });

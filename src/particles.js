@@ -7,6 +7,8 @@ const LOOK = {
   petal: { kind: 3, color: '#ffc4dc', size: 0.26, fall: 1.1, sway: 1.2, alpha: 0.95 },
   snow: { kind: 0, color: '#ffffff', size: 0.22, fall: 1.5, sway: 0.8, alpha: 0.9 },
   spark: { kind: 0, color: '#ffd9f0', size: 0.13, fall: -0.25, sway: 0.5, alpha: 0.7 },
+  firefly: { kind: 0, color: '#d8ff8a', size: 0.17, fall: -0.15, sway: 1.6, alpha: 0.95 },
+  bubble: { kind: 0, color: '#c8f6ff', size: 0.2, fall: -0.7, sway: 0.7, alpha: 0.5 },
   rain: { kind: 1, color: '#bcd0ff', size: 1.1, fall: 24, sway: 0, alpha: 0.5 },
 };
 
